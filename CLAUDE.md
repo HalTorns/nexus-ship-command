@@ -36,7 +36,8 @@ Règles d'économie :
 
 - Claude ne réécrit pas ce que Codex peut faire : il rédige un **work order** précis (fichiers, critères d'acceptation, commandes de preuve) et délègue.
 - Claude lit les diffs et les résultats de tests, pas des fichiers entiers sans raison.
-- Rounds de review bornés (2 par lot, Codex `--model gpt-6-astra` si quota, sinon Claude seul). Si Codex et Claude divergent après 2 allers-retours, Claude tranche et note la décision dans le journal.
+- Rounds de review bornés (2 par lot, Codex `gpt-6.2-sol` effort medium si quota, sinon Claude seul). Si Codex et Claude divergent après 2 allers-retours, Claude tranche et note la décision dans le journal.
+- Codex : toujours `codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium ... < /dev/null` (choix HalTorns du 2026-12-03 ; stdin fermé sinon Codex attend une entrée).
 - Tâches triviales (typo, renommage, 1 fichier) : faites directement, sans boucle.
 - Chaque tâche finit par les commandes de preuve vertes avant commit.
 

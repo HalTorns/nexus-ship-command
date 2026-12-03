@@ -18,6 +18,10 @@ Structure : `src/domain/` (règles pures, testées, sans global Foundry) · `src
 - Lint : `npm run lint` · Format : `npm run format:check`
 - Preuve avant commit : `npm run typecheck && npm run lint && npm run format:check && npm test && npm run build`
 
+## Modèle
+
+Ce projet utilise Codex en `gpt-6.2-sol`, effort de raisonnement `medium` (choix HalTorns du 2026-12-03).
+
 ## Ton rôle (mode claudex)
 
 Claude Code coordonne ce projet. Tu interviens comme :
