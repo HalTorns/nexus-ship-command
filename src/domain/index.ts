@@ -3,3 +3,8 @@ export const MODULE_ID = "nexus-ship-command";
 export * from "./energy";
 export * from "./presence";
 export * from "./requests";
+export * from "./ship";
+export * from "./invariants";
+export * from "./resources";
+export * from "./duplicate";
+export * from "./migrations";

@@ -1,6 +1,6 @@
 # Nexus Ship Command — Plan
 
-Source : spec §15 et §16. Chaque lot = une branche/PR, preuve verte avant commit, **2 rounds de relecture** (Codex `gpt-6.2-sol` effort medium si quota disponible, sinon Claude seul), consignés dans [`PLAN-REVIEW-LOG.md`](PLAN-REVIEW-LOG.md).
+Source : spec §15 et §16. Chaque lot = une branche/PR, preuve verte avant commit, **2 rounds de relecture** (Codex `gpt-6-astra` (low, medium pour le code sensible) si quota disponible, sinon Claude seul), consignés dans [`PLAN-REVIEW-LOG.md`](PLAN-REVIEW-LOG.md).
 
 ## 0.0 Squelette — fait
 

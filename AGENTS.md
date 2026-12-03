@@ -20,7 +20,7 @@ Structure : `src/domain/` (règles pures, testées, sans global Foundry) · `src
 
 ## Modèle
 
-Ce projet utilise Codex en `gpt-6.2-sol`, effort de raisonnement `medium` (choix HalTorns du 2026-12-03). Si ce modèle échoue, s'arrêter et le signaler sans changer de modèle.
+Ce projet utilise Codex en `gpt-6-astra`, effort `low` par défaut, `medium` pour le code sensible (commandes/socket, autorité MJ, migrations) — choix HalTorns du 2026-12-03 (`gpt-6.2-sol` est refusé avec un compte ChatGPT). Si le modèle échoue, s'arrêter et le signaler sans changer de modèle.
 
 Économie : un work order = une tâche ; dans les scripts Playwright, n'afficher que les erreurs et le JSON final.
 
