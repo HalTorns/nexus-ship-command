@@ -8,3 +8,4 @@ export * from "./invariants";
 export * from "./resources";
 export * from "./duplicate";
 export * from "./migrations";
+export * from "./commands";
