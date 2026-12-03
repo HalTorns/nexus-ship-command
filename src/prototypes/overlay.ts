@@ -18,11 +18,11 @@ let container: PIXI.Container | null = null;
 function visibleIcons(): IconData[] {
   const docs = game.journal?.contents ?? [];
   const key = game.user?.isGM ? "ship" : "projection";
-  return docs.flatMap(
-    (j) =>
-      (j.getFlag(MODULE_ID as never, key as never) as { icons?: IconData[] } | undefined)?.icons ??
-      []
-  );
+  return docs.flatMap((j) => {
+    const ship = j.getFlag(MODULE_ID as never, key as never) as
+      { sceneId: string; icons: IconData[] } | undefined;
+    return ship && ship.sceneId === canvas?.scene?.id ? ship.icons : [];
+  });
 }
 
 function draw() {

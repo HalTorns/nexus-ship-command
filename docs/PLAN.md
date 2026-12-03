@@ -4,6 +4,8 @@ Source : spec §15 et §16. Chaque lot = une branche/PR, preuve verte avant comm
 
 ## 0.0 Squelette — fait
 
+## P0 — fait (voir résultat ci-dessous)
+
 Repo, outillage, manifeste, lang fr/en, arborescence `src/`, `domain/energy.ts` testé, jonction Foundry.
 
 ## P0 — Prototypes V14 (gates)
@@ -17,6 +19,16 @@ Chaque prototype documente : build Foundry, versions système/module, résultat,
 | P0-C | Overlay canvas | Icône cliquable, zoom/pan, sélection, icône non autorisée masquée sans fuite de position, teardown propre, sans patcher la vision. | Contrôles via fenêtres seulement. |
 | P0-D | Niveaux | Deux niveaux natifs aux mêmes XY ; présence correcte au changement de niveau. | Mode 2D seulement en 0.x. |
 | P0-E | Cargaison | Drag-and-drop d'Items **Nexus** par UUID, quantité module indépendante, fallback si source supprimée. | Références simples sans transfert natif. |
+
+### Résultat P0 (3 déc. 2026, détail : [`P0-REPORT.md`](P0-REPORT.md))
+
+- **P0-A** : aucun stockage natif privé → secrets MJ lisibles en console acceptés (option 1, HalTorns), jamais affichés côté joueur. Transport : socket module (expéditeur attesté par le serveur) ; écrivain unique `game.users.activeGM`.
+- **P0-B** : présence = centre source du token + `testPoint` + `includedInLevel` ; `token.regions` / `_regions` non fiables (multi-points, falsifiable).
+- **P0-C** : conteneur PIXI dans `canvas.interface`, teardown au `canvasTearDown` ; icônes filtrées par scène et audience.
+- **P0-D** : niveaux natifs exploitables (multi-ponts possible au lot 0.6).
+- **P0-E** : cargaison par UUID + quantité module + instantané (Nexus).
+
+Impact sur les lots : 0.1 stocke le vaisseau dans un JournalEntry écrit par le MJ actif ; 0.3 reprend `presence.ts`, l'overlay et le transport socket (avec un test de non-régression de l'attestation d'expéditeur) ; 0.4 reprend `CargoWindow`.
 
 ## Lots
 

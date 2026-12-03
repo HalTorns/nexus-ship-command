@@ -47,6 +47,7 @@ console.log(
       const shipId = await P.storage.createShip(
         {
           name: "Sillage",
+          sceneId: scene.id,
           revision: 0,
           energy: {
             capacity: 6,

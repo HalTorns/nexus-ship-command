@@ -9,19 +9,16 @@ export const isRoom = (region: RegionDocument.Implementation) =>
 export function roomOfToken(token: Token): RoomResolution {
   const scene = token.parent;
   if (!scene) return { kind: "none" };
-  const { x, y } = token.object?.center ?? centerFromSource(token);
+  // Le centre PIXI est interpolé pendant l'animation et diffère entre clients.
+  const { width, height } = token.getSize(token._source);
+  const x = token._source.x + width / 2;
+  const y = token._source.y + height / 2;
   const elevation = token._source.elevation;
   const level = token._source.level;
   const hits = scene.regions
     .filter((r) => isRoom(r) && r.includedInLevel(level) && r.testPoint({ x, y, elevation }))
     .map((r) => r.id!);
   return resolveRoom(hits);
-}
-
-function centerFromSource(token: Token) {
-  // Taille en pixels via l'API native (gère grilles et formes) ; centre = coin + moitié.
-  const { width, height } = token.getSize();
-  return { x: token._source.x + width / 2, y: token._source.y + height / 2 };
 }
 
 /** Journal d'événements observés, pour vérifier quels hooks se déclenchent. */

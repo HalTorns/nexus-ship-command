@@ -8,6 +8,7 @@ const O = CONST.DOCUMENT_OWNERSHIP_LEVELS;
 
 export interface ShipFlags {
   name: string;
+  sceneId: string;
   revision: number;
   energy: EnergyState;
   /** Salles (Region ids) donnant accès au poste d'énergie. */
@@ -19,6 +20,7 @@ export interface ShipFlags {
 
 export interface ProjectionFlags {
   shipId: string;
+  sceneId: string;
   name: string;
   revision: number;
   energy: EnergyState;
@@ -64,6 +66,7 @@ export async function createShip(ship: ShipFlags, crewUserIds: string[]) {
 /** Ce que l'équipage voit : jamais `secret`. */
 const project = (shipId: string, ship: ShipFlags): ProjectionFlags => ({
   shipId,
+  sceneId: ship.sceneId,
   name: ship.name,
   revision: ship.revision,
   energy: ship.energy,
