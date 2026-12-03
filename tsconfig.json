@@ -4,7 +4,7 @@
     "lib": ["ES2022", "DOM"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": ["fvtt-types"],
+    "types": ["fvtt-types", "vite/client"],
     "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,

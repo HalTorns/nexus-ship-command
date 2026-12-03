@@ -1,0 +1,10 @@
+<section class="nsc-p0-cargo">
+  <p>Déposer un Item ici.</p>
+  <ul>
+    {{#each entries}}
+      <li data-uuid="{{uuid}}" class="{{#if missing}}missing{{/if}}">
+        {{name}} × {{quantity}}{{#if missing}} (source supprimée){{/if}}
+      </li>
+    {{/each}}
+  </ul>
+</section>
