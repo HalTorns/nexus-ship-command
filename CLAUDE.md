@@ -36,8 +36,8 @@ Règles d'économie :
 
 - Claude ne réécrit pas ce que Codex peut faire : il rédige un **work order** précis (fichiers, critères d'acceptation, commandes de preuve) et délègue.
 - Claude lit les diffs et les résultats de tests, pas des fichiers entiers sans raison.
-- Rounds de review bornés (2 par lot, Codex `gpt-6-astra` si quota, sinon Claude seul). Si Codex et Claude divergent après 2 allers-retours, Claude tranche et note la décision dans le journal.
-- Codex : `codex exec -m gpt-6-astra -c model_reasoning_effort=low ... < /dev/null` par défaut ; `medium` seulement pour le code sensible (commandes/socket, autorité MJ, migrations). Choix HalTorns du 2026-12-03 (« astra low, medium pour le sensible » ; `gpt-6.2-sol` refusé avec un compte ChatGPT). stdin fermé, sinon Codex attend une entrée.
+- Rounds de review bornés (2 par lot, Codex `gpt-6.2-sol` medium si quota, sinon Claude seul). Si Codex et Claude divergent après 2 allers-retours, Claude tranche et note la décision dans le journal.
+- Codex : `codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium ... < /dev/null` (skill claudex mis à jour par HalTorns le 2026-12-03, « sol medium 6.2 »). Le 2026-12-03, ce modèle a été refusé avec le compte ChatGPT : s'il échoue encore, s'arrêter et le signaler sans changer de modèle. stdin fermé, sinon Codex attend une entrée.
 - Un work order par tâche (un prototype, une fonctionnalité), dans `docs/work-orders/`. Les scripts du harnais `tools/p0/` n'impriment que les erreurs et le JSON final (logs WebGL et hooks filtrés) pour limiter les tokens.
 - Tâches triviales (typo, renommage, 1 fichier) : faites directement, sans boucle.
 - Chaque tâche finit par les commandes de preuve vertes avant commit.
