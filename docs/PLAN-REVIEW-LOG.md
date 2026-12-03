@@ -23,3 +23,12 @@ Une entrée par round : date, lot, relecteur (Codex `gpt-6-astra` ou Claude), ve
   - Le centre est lu sur la source plutôt que sur PIXI : correction pertinente, couverte par un test.
   - Le filtrage par `sceneId` est minimal.
   - Pas de patch ni de nouvelle dépendance.
+
+## 2026-12-03 — Lot 0.1 (Codex astra pour A et B, Claude pour C : quota Codex épuisé)
+
+- Round 1 (relecture du diff WO-0.1-A, domaine) : `APPROVED`. Les formes de migration sont strictes, la duplication remappe les ids, 100 tests.
+- Round 2 (relecture de WO-0.1-B et du code C, puis recette Foundry) : `REVISE`, puis corrigé.
+  - Typage des flags (B).
+  - Une borne ne pouvait pas être retirée via le socket : `null` est désormais accepté et vaut « pas de borne ».
+  - Les icônes `fa-solid fa-…` étaient refusées.
+  - Après corrections, la recette est verte : `docs/lot-0.1-results.md`.

@@ -41,7 +41,9 @@ export const validateResource = (resource: Resource, path = "resource"): ShipIss
   if (min !== undefined && max !== undefined && min > max) add("resourceBoundsInvalid");
   if ((min !== undefined && value < min) || (max !== undefined && value > max))
     add("resourceOutOfBounds");
-  if (!/^fa-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(icon)) add("resourceIconInvalid");
+  // Classes Font Awesome séparées par des espaces, ex. « fa-solid fa-gas-pump ».
+  if (!/^fa-[a-z0-9]+(?:-[a-z0-9]+)*(?: fa-[a-z0-9]+(?:-[a-z0-9]+)*)*$/.test(icon))
+    add("resourceIconInvalid");
   return issues;
 };
 

@@ -34,7 +34,7 @@ Impact sur les lots : 0.1 stocke le vaisseau dans un JournalEntry écrit par le 
 
 | Lot | Livrable | Recette (spec §16) |
 | --- | --- | --- |
-| 0.1 Foundation | Manifeste, `ShipRepository`, modèles, migrations, Ship Manager, ressources personnalisables. | AC01, AC02, AC25 |
+| 0.1 Foundation (fait, voir `lot-0.1-results.md`) | Manifeste, `ShipRepository`, modèles, migrations, Ship Manager, ressources personnalisables. | AC01, AC02, AC25 |
 | 0.2 Builder | Placement rectangle, polygones, associations, représentations actives, contrôle des géométries. | AC03, AC12, AC26 |
 | 0.3 Crew & Terminals | Affectations, Crew Monitor, marqueurs, permissions, terminaux génériques. | AC04–AC06, AC22, AC23 |
 | 0.4 Engineering | Allocation énergétique (UI sur `domain/energy.ts`), états des équipements, consommations confirmées, cargaison Nexus. | AC07–AC11, AC16 |

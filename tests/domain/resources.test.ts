@@ -41,7 +41,7 @@ describe("resources", () => {
       precision: 6,
       min: undefined,
       unit: "L",
-      icon: "fa-droplet",
+      icon: "fa-solid fa-droplet",
       showInSummary: false
     });
     expect(result).toMatchObject({
@@ -53,7 +53,7 @@ describe("resources", () => {
             precision: 6,
             min: undefined,
             unit: "L",
-            icon: "fa-droplet",
+            icon: "fa-solid fa-droplet",
             showInSummary: false
           }
         ]
@@ -71,6 +71,7 @@ describe("resources", () => {
     [{ value: Infinity }, "numberNotFinite"],
     [{ min: NaN }, "numberNotFinite"],
     [{ icon: "<script>" }, "resourceIconInvalid"],
+    [{ icon: "fa-solid  fa-x" }, "resourceIconInvalid"],
     [{ value: -0.01 }, "resourceOutOfBounds"],
     [{ value: 0.99, precision: 0, max: 0.99 }, "resourceOutOfBounds"]
   ] as const)("refuse une mise à jour invalide %j", (update, code) => {

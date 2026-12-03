@@ -1,5 +1,50 @@
 {
   "NSC": {
-    "Title": "Nexus Ship Command"
+    "Title": "Nexus Ship Command",
+    "Manager": {
+      "Title": "Gestion des vaisseaux",
+      "Open": "Gestion des vaisseaux",
+      "Search": "Rechercher un vaisseau",
+      "Empty": "Aucun vaisseau",
+      "Create": "Créer un vaisseau",
+      "Name": "Nom",
+      "Faction": "Faction",
+      "Image": "Image du vaisseau",
+      "Duplicate": "Dupliquer",
+      "Delete": "Supprimer",
+      "DeleteConfirm": "Supprimer le vaisseau « {name} » ? Les Actors, Items, scènes et tokens ne sont pas touchés.",
+      "KeepCrew": "Copier l'équipage",
+      "KeepCargo": "Copier la cargaison",
+      "Energy": "Énergie",
+      "Capacity": "Capacité du réacteur",
+      "Resources": "Ressources",
+      "AddResource": "Ajouter",
+      "BlankResource": "Ressource vierge",
+      "NewResource": "Nouvelle ressource",
+      "SelectHint": "Sélectionner ou créer un vaisseau.",
+      "Refused": "Modification refusée",
+      "NotANumber": "Valeur numérique invalide",
+      "Up": "Monter",
+      "Down": "Descendre",
+      "GMOnly": "Réservé au MJ"
+    },
+    "Resource": {
+      "Name": "Nom",
+      "Icon": "Icône",
+      "Value": "Valeur",
+      "Unit": "Unité",
+      "Min": "Min",
+      "Max": "Max",
+      "Precision": "Décimales",
+      "Summary": "Résumé"
+    },
+    "ResourceTemplate": {
+      "hull": "Intégrité de coque",
+      "fuel": "Carburant",
+      "oxygen": "Oxygène",
+      "ammo": "Munitions",
+      "temperature": "Température",
+      "shields": "Boucliers"
+    }
   }
 }

@@ -26,4 +26,11 @@ describe("commands", () => {
     expect(parseCommand({ ...base, action: "rename" })).toBeNull();
     expect(parseCommand({ action: "rename", name: "x" })).toBeNull();
   });
+
+  it("updateResource : null retire une borne", () => {
+    const base = { requestId: "r2", shipId: "S1", revision: 0, resourceId: "res1" };
+    const c = parseCommand({ ...base, action: "updateResource", update: { max: null, value: 3 } });
+    expect(c).toMatchObject({ action: "updateResource", update: { value: 3 } });
+    expect(c && "update" in c && "max" in c.update && c.update.max).toBeUndefined();
+  });
 });

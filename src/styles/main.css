@@ -14,3 +14,77 @@
   background: var(--nsc-bg);
   color: var(--nsc-text);
 }
+
+.nsc.nsc-ship-manager .window-content {
+  background: var(--nsc-bg);
+  color: var(--nsc-text);
+}
+.nsc .nsc-manager {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 0.75rem;
+  height: 100%;
+}
+.nsc .nsc-manager__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-right: 1px solid var(--nsc-border);
+  padding-right: 0.5rem;
+}
+.nsc .nsc-manager__list ul {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+.nsc .nsc-manager__list li button {
+  width: 100%;
+  text-align: left;
+}
+.nsc .nsc-manager__list button.active {
+  border-color: var(--nsc-accent);
+  color: var(--nsc-accent);
+}
+.nsc .nsc-manager__detail {
+  overflow-y: auto;
+}
+.nsc .nsc-manager__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+.nsc .nsc-img {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+.nsc .nsc-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nsc h3 {
+  border-bottom: 1px solid var(--nsc-border);
+  color: var(--nsc-accent-alt);
+}
+.nsc .nsc-resources input {
+  width: 100%;
+  min-width: 3rem;
+}
+.nsc .nsc-row-actions {
+  white-space: nowrap;
+}
+.nsc .nsc-danger {
+  color: var(--nsc-danger);
+}
+.nsc .nsc-empty {
+  color: var(--nsc-text-muted);
+}
+.nsc .nsc-add {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

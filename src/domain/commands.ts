@@ -73,8 +73,9 @@ const resourceFields = {
   name: (v: unknown) => typeof v === "string",
   icon: (v: unknown) => typeof v === "string",
   value: finite,
-  min: finite,
-  max: finite,
+  // null = retirer la borne (survit au JSON du socket, contrairement à undefined)
+  min: (v: unknown) => v === null || finite(v),
+  max: (v: unknown) => v === null || finite(v),
   unit: (v: unknown) => typeof v === "string",
   precision: finite,
   showInSummary: (v: unknown) => typeof v === "boolean"
@@ -95,7 +96,7 @@ function parseResource(raw: unknown, partial: boolean): Resource | ResourceUpdat
     if (!partial && key === "id") continue;
     const check = resourceFields[key as keyof typeof resourceFields];
     if (!Object.hasOwn(resourceFields, key) || !check(value)) return null;
-    result[key] = value;
+    result[key] = value === null ? undefined : value;
   }
   return result as Resource | ResourceUpdate;
 }
