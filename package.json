@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Module Foundry VTT V14 « Nexus Ship Command » : gestion immersive des vaisseaux et équipages (Le Voile).",
   "scripts": {
-    "dev": "vite build --watch",
+    "dev": "vite build --watch --mode development",
+    "build:dev": "vite build --mode development",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -22,6 +23,7 @@
     "eslint-config-prettier": "^10.1.8",
     "fvtt-types": "14.370.0-beta.20261107215328",
     "globals": "^17.7.0",
+    "playwright": "^1.65.2",
     "prettier": "^3.8.4",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.62.0",

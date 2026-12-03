@@ -13,3 +13,4 @@ __pycache__/
 coverage/
 .claude/settings.local.json
 *.tsbuildinfo
+tools/p0/*.png

@@ -18,6 +18,12 @@ Structure : `src/domain/` (règles pures, testées, sans global Foundry) · `src
 - Lint : `npm run lint` · Format : `npm run format:check`
 - Preuve avant commit : `npm run typecheck && npm run lint && npm run format:check && npm test && npm run build`
 
+## Modèle
+
+Ce projet utilise Codex en `gpt-6.2-sol`, effort de raisonnement `medium` (choix HalTorns du 2026-12-03). Si ce modèle échoue, s'arrêter et le signaler sans changer de modèle.
+
+Économie : un work order = une tâche ; dans les scripts Playwright, n'afficher que les erreurs et le JSON final.
+
 ## Ton rôle (mode claudex)
 
 Claude Code coordonne ce projet. Tu interviens comme :
