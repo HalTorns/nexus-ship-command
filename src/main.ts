@@ -1,17 +1,51 @@
 import "./styles/main.css";
+import { ShipManager } from "./applications";
 import { MODULE_ID } from "./domain";
 import { createApi } from "./integrations";
+import { JournalRepository } from "./repository/journal-repository";
+import { CommandService } from "./services/command-service";
+
+export const shipRepository = new JournalRepository();
+export const commandService = new CommandService(shipRepository);
 
 // Prototypes P0 : uniquement en build de développement ; l'import disparaît du build de production.
 const p0 = import.meta.env.MODE === "development" ? await import("./prototypes") : null;
+
+let manager: ShipManager | null = null;
+function openShipManager() {
+  if (!game.user?.isGM) {
+    ui.notifications?.warn(game.i18n?.localize("NSC.Manager.GMOnly") ?? "GM only");
+    return;
+  }
+  manager ??= new ShipManager(shipRepository, commandService);
+  void manager.render({ force: true });
+}
 
 Hooks.once("init", () => {
   console.log("Nexus Ship Command | init");
   p0?.registerP0();
 });
 
-Hooks.once("ready", () => {
+// Bouton MJ dans les contrôles de scène (groupe Tokens).
+Hooks.on("getSceneControlButtons", (controls) => {
+  const tools = controls.tokens?.tools;
+  if (!tools) return;
+  tools.nscShipManager = {
+    name: "nscShipManager",
+    title: "NSC.Manager.Open",
+    icon: "fa-solid fa-shuttle-space",
+    order: Object.keys(tools).length,
+    button: true,
+    visible: game.user?.isGM ?? false,
+    onChange: () => openShipManager()
+  } as never;
+});
+
+Hooks.once("ready", async () => {
+  await shipRepository.migrate();
+  commandService.start();
   const mod = game.modules?.get(MODULE_ID);
-  if (mod) mod.api = p0 ? { ...createApi(), __p0: p0.createP0() } : createApi();
+  const api = createApi(openShipManager);
+  if (mod) mod.api = p0 ? { ...api, __p0: p0.createP0() } : api;
   console.log(`Nexus Ship Command | prêt${p0 ? " (prototypes P0 chargés)" : ""}`);
 });

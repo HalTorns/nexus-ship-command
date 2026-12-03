@@ -14,8 +14,9 @@ export async function login(browser, user) {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   const page = await ctx.newPage();
   page.on("console", (m) => {
-    if (["error", "warning"].includes(m.type()) || /Nexus Ship|P0/.test(m.text()))
-      console.log(`[${user}] ${m.type()}: ${m.text()}`);
+    // Seules les erreurs utiles : pas les avertissements WebGL/SwiftShader.
+    if (m.type() === "error" && !/WebGL|GL Driver|GPU/.test(m.text()))
+      console.log(`[${user}] error: ${m.text().split(/\r?\n/)[0]}`);
   });
   page.on("pageerror", (e) => console.log(`[${user}] pageerror: ${e.message}`));
   await page.goto(`${URL}/join`);
