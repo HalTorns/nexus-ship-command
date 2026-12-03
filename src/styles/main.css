@@ -1,0 +1,16 @@
+/* Tout le style du module vit sous .nsc pour ne rien fuir vers Foundry ou le système. */
+.nsc {
+  --nsc-bg: #1b222b; /* ardoise */
+  --nsc-bg-raised: #252e39;
+  --nsc-border: #3a4655;
+  --nsc-text: #d8e1ea;
+  --nsc-text-muted: #8a98a8;
+  --nsc-accent: #3fd0d4; /* cyan */
+  --nsc-accent-alt: #2aa198; /* teal */
+  --nsc-warning: #f0a830; /* ambre */
+  --nsc-danger: #e0484f; /* rouge */
+  --nsc-radius: 4px;
+
+  background: var(--nsc-bg);
+  color: var(--nsc-text);
+}

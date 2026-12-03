@@ -1,0 +1,37 @@
+{
+  "id": "nexus-ship-command",
+  "title": "Nexus Ship Command",
+  "description": "Gestion immersive des vaisseaux et équipages sur les scènes Foundry (Le Voile).",
+  "version": "0.0.1",
+  "authors": [
+    {
+      "name": "HalTorns"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "maximum": "14"
+  },
+  "esmodules": ["main.js"],
+  "styles": ["main.css"],
+  "languages": [
+    {
+      "lang": "fr",
+      "name": "Français",
+      "path": "lang/fr.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "nexus",
+        "type": "system"
+      }
+    ]
+  }
+}
