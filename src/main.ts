@@ -1,12 +1,14 @@
 import "./styles/main.css";
-import { ShipManager } from "./applications";
+import { ShipBuilder, ShipManager } from "./applications";
 import { MODULE_ID } from "./domain";
+import { BuilderGuards } from "./foundry/builder-guards";
 import { createApi } from "./integrations";
 import { JournalRepository } from "./repository/journal-repository";
 import { CommandService } from "./services/command-service";
 
 export const shipRepository = new JournalRepository();
 export const commandService = new CommandService(shipRepository);
+const builderGuards = new BuilderGuards(shipRepository, commandService);
 
 // Prototypes P0 : uniquement en build de développement ; l'import disparaît du build de production.
 const p0 = import.meta.env.MODE === "development" ? await import("./prototypes") : null;
@@ -17,8 +19,18 @@ function openShipManager() {
     ui.notifications?.warn(game.i18n?.localize("NSC.Manager.GMOnly") ?? "GM only");
     return;
   }
-  manager ??= new ShipManager(shipRepository, commandService);
+  manager ??= new ShipManager(shipRepository, commandService, openShipBuilder);
   void manager.render({ force: true });
+}
+
+let builder: ShipBuilder | null = null;
+function openShipBuilder(shipId?: string) {
+  if (!game.user?.isGM) {
+    ui.notifications?.warn(game.i18n?.localize("NSC.Builder.GMOnly") ?? "GM only");
+    return;
+  }
+  builder ??= new ShipBuilder(shipRepository, builderGuards);
+  void builder.open(shipId);
 }
 
 Hooks.once("init", () => {
@@ -39,13 +51,23 @@ Hooks.on("getSceneControlButtons", (controls) => {
     visible: game.user?.isGM ?? false,
     onChange: () => openShipManager()
   } as never;
+  tools.nscShipBuilder = {
+    name: "nscShipBuilder",
+    title: "NSC.Builder.Open",
+    icon: "fa-solid fa-compass-drafting",
+    order: Object.keys(tools).length,
+    button: true,
+    visible: game.user?.isGM ?? false,
+    onChange: () => openShipBuilder()
+  } as never;
 });
 
 Hooks.once("ready", async () => {
   await shipRepository.migrate();
   commandService.start();
+  if (game.user?.isGM) builderGuards.register();
   const mod = game.modules?.get(MODULE_ID);
-  const api = createApi(openShipManager);
+  const api = createApi(openShipManager, openShipBuilder);
   if (mod) mod.api = p0 ? { ...api, __p0: p0.createP0() } : api;
   console.log(`Nexus Ship Command | prêt${p0 ? " (prototypes P0 chargés)" : ""}`);
 });

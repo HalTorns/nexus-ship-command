@@ -1,3 +1,10 @@
+import {
+  applyBuilder,
+  parseBuilderAction,
+  BUILDER_ACTIONS,
+  type BuilderAction,
+  type BuilderError
+} from "./builder";
 import { setCapacity, type EnergyError } from "./energy";
 import {
   addResource,
@@ -19,11 +26,12 @@ export type CommandAction =
   | { action: "moveResource"; resourceId: string; toIndex: number }
   | { action: "updateResource"; resourceId: string; update: ResourceUpdate }
   | { action: "removeResource"; resourceId: string }
-  | { action: "setEnergyCapacity"; capacity: number };
+  | { action: "setEnergyCapacity"; capacity: number }
+  | BuilderAction;
 
 export type Command = CommandAction & { requestId: string; shipId: string; revision: number };
 export type CommandResult =
-  { ok: true; ship: Ship } | { ok: false; error: ResourceError | EnergyError };
+  { ok: true; ship: Ship } | { ok: false; error: ResourceError | EnergyError | BuilderError };
 
 /** Ne modifie ni la source ni sa révision ; celle-ci appartient au repository. */
 export function applyCommand(ship: Ship, command: CommandAction): CommandResult {
@@ -60,6 +68,8 @@ export function applyCommand(ship: Ship, command: CommandAction): CommandResult 
         ? { ok: true, ship: { ...ship, energy: { capacity: result.state.capacity } } }
         : result;
     }
+    default:
+      return applyBuilder(ship, command);
   }
 }
 
@@ -112,6 +122,10 @@ export function parseCommand(raw: unknown): Command | null {
   )
     return null;
   const base = { requestId: raw.requestId, shipId: raw.shipId, revision: raw.revision as number };
+  if (typeof raw.action === "string" && BUILDER_ACTIONS.has(raw.action)) {
+    const action = parseBuilderAction(raw);
+    return action ? { ...base, ...action } : null;
+  }
   switch (raw.action) {
     case "rename":
       return typeof raw.name === "string" ? { ...base, action: raw.action, name: raw.name } : null;

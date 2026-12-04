@@ -22,8 +22,8 @@
     },
     {
       "lang": "en",
-      "name": "English",
-      "path": "lang/en.json"
+      "name": "English (textes en français)",
+      "path": "lang/fr.json"
     }
   ],
   "socket": true,

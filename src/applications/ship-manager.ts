@@ -27,7 +27,8 @@ export class ShipManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   constructor(
     readonly repository: ShipRepository,
-    readonly commands: CommandService
+    readonly commands: CommandService,
+    readonly openBuilder?: (shipId: string) => void
   ) {
     super({});
   }
@@ -42,6 +43,7 @@ export class ShipManager extends HandlebarsApplicationMixin(ApplicationV2) {
       create: ShipManager.#onCreate,
       duplicate: ShipManager.#onDuplicate,
       remove: ShipManager.#onRemove,
+      openBuilder: ShipManager.#onOpenBuilder,
       pickImage: ShipManager.#onPickImage,
       addResource: ShipManager.#onAddResource,
       moveResource: ShipManager.#onMoveResource,
@@ -177,6 +179,10 @@ export class ShipManager extends HandlebarsApplicationMixin(ApplicationV2) {
     } catch (e) {
       ui.notifications?.error(e instanceof Error ? e.message : String(e));
     }
+  }
+
+  static #onOpenBuilder(this: ShipManager) {
+    if (this.#selected) this.openBuilder?.(this.#selected);
   }
 
   static async #onRemove(this: ShipManager) {

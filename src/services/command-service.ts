@@ -1,4 +1,4 @@
-import { MODULE_ID, RequestDeduper } from "../domain";
+import { MODULE_ID, RequestDeduper, type Ship } from "../domain";
 import { applyCommand, parseCommand, type Command } from "../domain/commands";
 import { isActiveGM } from "../repository/journal-repository";
 import type { ShipRepository } from "../repository/ship-repository";
@@ -18,9 +18,14 @@ export class CommandService {
   #queue: Promise<unknown> = Promise.resolve();
   readonly #deduper = new RequestDeduper();
   readonly #pending = new Map<string, { authorityId: string; finish: (reply: Reply) => void }>();
+  readonly #validators: ((ship: Ship, command: Command) => string | null)[] = [];
   #started = false;
 
   constructor(readonly repository: ShipRepository) {}
+
+  addValidator(fn: (ship: Ship, command: Command) => string | null): void {
+    this.#validators.push(fn);
+  }
 
   start(): void {
     if (this.#started) return;
@@ -144,6 +149,10 @@ export class CommandService {
     if (ship.revision !== command.revision) return reply(false, "Révision périmée", ship.revision);
     const result = applyCommand(ship, command);
     if (!result.ok) return reply(false, `Commande refusée : ${result.error.code}`);
+    for (const validate of this.#validators) {
+      const reason = validate(result.ship, command);
+      if (reason !== null) return reply(false, reason);
+    }
     const saved = await this.repository.save(result.ship, command.revision);
     return reply(true, "Commande appliquée", saved.revision);
   }

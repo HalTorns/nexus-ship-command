@@ -1,0 +1,70 @@
+<div class="nsc-builder">
+  <label class="nsc-builder__ship">{{localize "NSC.Builder.Ship"}}
+    <select name="ship">
+      <option value="">—</option>
+      {{#each ships}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+    </select>
+  </label>
+  {{#if capture}}
+    <p class="nsc-builder__capture"><i class="fa-solid fa-pen-ruler"></i> {{capture}}
+      <button type="button" data-action="cancelCapture">{{localize "NSC.Builder.Cancel"}}</button></p>
+  {{/if}}
+  {{#if ship}}
+    <section>
+      <h3>{{localize "NSC.Builder.Equipment"}}</h3>
+      <ul>
+        {{#each ship.equipment}}
+          <li data-id="{{id}}"><i class="{{icon}}"></i>
+            <input data-rename="equipment" data-id="{{id}}" value="{{name}}">
+            <button type="button" data-action="removeEquipment" data-tooltip="{{localize "NSC.Builder.Remove"}}"><i class="fa-solid fa-trash"></i></button></li>
+        {{else}}<li class="nsc-empty">{{localize "NSC.Builder.NoEquipment"}}</li>{{/each}}
+      </ul>
+      <button type="button" data-action="addEquipment"><i class="fa-solid fa-plus"></i> {{localize "NSC.Builder.AddEquipment"}}</button>
+    </section>
+    <section>
+      <h3>{{localize "NSC.Builder.Rooms"}}</h3>
+      <ul>
+        {{#each rooms}}
+          <li data-id="{{id}}"><input data-rename="room" data-id="{{id}}" value="{{name}}">
+            {{#each equipment}}<label><input type="checkbox" data-room-equipment="{{../id}}" value="{{id}}" {{#if checked}}checked{{/if}}> {{name}}</label>{{/each}}
+            <button type="button" data-action="removeRoom" data-tooltip="{{localize "NSC.Builder.Remove"}}"><i class="fa-solid fa-trash"></i></button></li>
+        {{else}}<li class="nsc-empty">{{localize "NSC.Builder.NoRoom"}}</li>{{/each}}
+      </ul>
+      <button type="button" data-action="addRoom"><i class="fa-solid fa-plus"></i> {{localize "NSC.Builder.AddRoom"}}</button>
+    </section>
+    <section>
+      <h3>{{localize "NSC.Builder.Representations"}}</h3>
+      <ul>
+        {{#each representations}}
+          <li data-representation-id="{{id}}" class="{{#if selected}}active{{/if}}">
+            <button type="button" data-action="selectRepresentation">{{scene}}</button>
+            <span class="nsc-badge {{#if active}}nsc-badge--active{{/if}}">{{#if active}}{{localize "NSC.Builder.Active"}}{{else}}{{localize "NSC.Builder.Inactive"}}{{/if}}</span>
+            {{#if active}}<button type="button" data-action="deactivate">{{localize "NSC.Builder.Deactivate"}}</button>
+            {{else}}<button type="button" data-action="activate">{{localize "NSC.Builder.Activate"}}</button>{{/if}}
+            <button type="button" data-action="removeRepresentation" data-tooltip="{{localize "NSC.Builder.Remove"}}"><i class="fa-solid fa-trash"></i></button>
+            {{#each issues}}<p class="nsc-issue"><i class="fa-solid fa-triangle-exclamation"></i> {{this}}</p>{{/each}}
+          </li>
+        {{else}}<li class="nsc-empty">{{localize "NSC.Builder.NoRepresentation"}}</li>{{/each}}
+      </ul>
+      <button type="button" data-action="newRepresentation"><i class="fa-solid fa-vector-square"></i> {{localize "NSC.Builder.NewRepresentation"}}</button>
+    </section>
+    {{#if placements.length}}
+      <section>
+        <h3>{{localize "NSC.Builder.Placements"}}</h3>
+        <ul>
+          {{#each placements}}
+            <li data-id="{{id}}"><strong>{{name}}</strong>
+              {{#if placed}}
+                <button type="button" data-action="removePlacement">{{localize "NSC.Builder.RemovePlacement"}}</button>
+                <ul>{{#each markers}}<li data-equipment-id="{{equipmentId}}">{{name}} : {{#if position}}{{position}}{{else}}{{localize "NSC.Builder.NoMarker"}}{{/if}}
+                  <button type="button" data-action="placeMarker">{{localize "NSC.Builder.PlaceMarker"}}</button></li>{{/each}}</ul>
+              {{else}}
+                <button type="button" data-action="drawRoom"><i class="fa-solid fa-draw-polygon"></i> {{localize "NSC.Builder.DrawRoom"}}</button>
+              {{/if}}
+            </li>
+          {{/each}}
+        </ul>
+      </section>
+    {{/if}}
+  {{/if}}
+</div>

@@ -32,3 +32,30 @@ Une entrée par round : date, lot, relecteur (Codex `gpt-6.2-sol` medium ou Clau
   - Une borne ne pouvait pas être retirée via le socket : `null` est désormais accepté et vaut « pas de borne ».
   - Les icônes `fa-solid fa-…` étaient refusées.
   - Après corrections, la recette est verte : `docs/lot-0.1-results.md`.
+
+## 2026-12-04 — Lot 0.2 Builder (Claude seul : `gpt-6.2-sol` refusé avec le compte ChatGPT, option 3 choisie par HalTorns)
+
+- Round 1 (relecture du diff après la première recette) : `REVISE`.
+  - `setMarker` transmettait le champ `kind` de la capture : refusé par `parseCommand`.
+  - Le clic sur un token n'atteignait pas la capture d'icône.
+  - Une copie collée d'une Region marquée était protégée à tort : seules les Regions référencées le sont désormais.
+- Round 2 (relecture du diff final et de la recette complète) : `APPROVED`.
+  - Limites acceptées : contrôle de superposition dans le builder seulement ; Regions laissées sur les scènes quand on supprime un vaisseau.
+- **Décision (langue)** : le module est en français uniquement (décision HalTorns du 2026-12-03). `en.json` est supprimé et l'entrée `en` du manifeste pointe vers `fr.json`, pour qu'un Foundry en anglais affiche le texte français plutôt que les clés.
+
+## 2026-12-04 — Lot 0.2, rounds Codex (`gpt-6.2-sol` medium, de nouveau disponible)
+
+- Round Codex 1 (relecture de la PR #3) : `REVISE`, 8 findings, tous retenus. Ils sont corrigés par Codex (WO-0.2-C) et le diff a été relu par Claude :
+  - l'activation était contrôlée côté client : le contrôle passe dans la file du MJ actif (`CommandService.addValidator`) ;
+  - la géométrie était fausse sur des polygones concaves (chevauchement et inclusion) : les arêtes sont maintenant découpées aux intersections ;
+  - une coque pouvait couvrir plusieurs niveaux : un seul niveau est imposé ;
+  - une seule capture pouvait marquer plusieurs Regions : elle est consommée une seule fois ;
+  - retirer le flag d'une Region suffisait à la débloquer : la protection passe par l'UUID ;
+  - Échap ne désarmait pas la capture : c'est corrigé ;
+  - un marqueur à coordonnées non finies était accepté : il est refusé (`markerInvalid`).
+- La recette Foundry a été rejouée : verte, avec 4 nouveaux contrôles (capture unique, suppression sans flag refusée, Échap, copie orpheline).
+- Round Codex 2 : `REVISE`, 3 findings.
+  - Retenu et corrigé par Claude : la tolérance de colinéarité dépendait de l'échelle. Elle est maintenant une distance en pixels ; test ajouté.
+  - **Écartés, limites acceptées** (fenêtres de course de quelques millisecondes ou entre deux MJ simultanés) :
+    - réarmer et dessiner une seconde coque avant le retour de `createRegion` ;
+    - un autre MJ qui modifie une coque active pendant une activation concurrente (les modifications de Regions ne passent pas par la file des commandes).
