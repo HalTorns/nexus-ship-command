@@ -26,7 +26,8 @@
       "NotANumber": "Valeur numérique invalide",
       "Up": "Monter",
       "Down": "Descendre",
-      "GMOnly": "Réservé au MJ"
+      "GMOnly": "Réservé au MJ",
+      "OpenBuilder": "Ship Builder"
     },
     "Resource": {
       "Name": "Nom",
@@ -45,6 +46,41 @@
       "ammo": "Munitions",
       "temperature": "Température",
       "shields": "Boucliers"
+    },
+    "Builder": {
+      "Title": "Ship Builder",
+      "Open": "Ship Builder",
+      "GMOnly": "Le Ship Builder est réservé au MJ.",
+      "Ship": "Vaisseau",
+      "Name": "Nom",
+      "Icon": "Icône (classes Font Awesome)",
+      "Remove": "Supprimer",
+      "Cancel": "Annuler",
+      "Equipment": "Équipements",
+      "NoEquipment": "Aucun équipement",
+      "AddEquipment": "Ajouter un équipement",
+      "RemoveEquipmentConfirm": "Supprimer cet équipement ? Il sera retiré de sa salle et ses icônes disparaîtront.",
+      "Rooms": "Salles",
+      "NoRoom": "Aucune salle",
+      "AddRoom": "Ajouter une salle",
+      "RemoveRoomConfirm": "Supprimer cette salle logique ? Retirez d'abord ses placements.",
+      "Representations": "Représentations",
+      "NoRepresentation": "Aucune représentation",
+      "NewRepresentation": "Nouvelle représentation sur la scène affichée",
+      "Active": "active",
+      "Inactive": "inactive",
+      "Activate": "Activer",
+      "Deactivate": "Désactiver",
+      "RemoveRepresentationConfirm": "Supprimer cette représentation et ses régions ? Les tokens, murs et la scène ne sont pas touchés.",
+      "Placements": "Salles de la représentation sélectionnée",
+      "DrawRoom": "Dessiner",
+      "RemovePlacement": "Supprimer le placement",
+      "RemovePlacementConfirm": "Supprimer le placement et la région de cette salle ?",
+      "NoMarker": "icône non placée",
+      "PlaceMarker": "Placer l'icône",
+      "HintHull": "Dessinez la coque avec l'outil rectangle des Régions (cliquer-glisser).",
+      "HintRoom": "Dessinez la salle : cliquer-glisser pour commencer, clic pour ajouter un point, clic droit pour retirer le dernier point, double-clic pour fermer.",
+      "HintMarker": "Cliquez dans la salle pour placer l'icône."
     }
   }
 }
