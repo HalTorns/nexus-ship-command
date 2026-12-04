@@ -9,3 +9,5 @@ export * from "./resources";
 export * from "./duplicate";
 export * from "./migrations";
 export * from "./commands";
+export * from "./geometry";
+export * from "./builder";
