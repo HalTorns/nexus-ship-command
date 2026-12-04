@@ -34,7 +34,7 @@ const totalAllocated = (state: EnergyState): number =>
   state.consumers.reduce((sum, c) => sum + c.allocated, 0);
 
 const checkCount = (value: number, field: string): EnergyError | null => {
-  if (!Number.isInteger(value)) return { code: "notInteger", field };
+  if (!Number.isSafeInteger(value)) return { code: "notInteger", field };
   if (value < 0) return { code: "negative", field };
   return null;
 };

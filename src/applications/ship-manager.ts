@@ -85,11 +85,26 @@ export class ShipManager extends HandlebarsApplicationMixin(ApplicationV2) {
     let sheet = this.#sheets.get(shipId);
     if (!sheet) {
       sheet = new ShipSheet(shipId, this.repository, this.commands, this.openBuilder);
-      sheet.addEventListener("close", () => this.#sheets.delete(shipId), { once: true });
+      const instance = sheet;
+      sheet.addEventListener(
+        "close",
+        () => {
+          if (this.#sheets.get(shipId) === instance) this.#sheets.delete(shipId);
+        },
+        { once: true }
+      );
       this.#sheets.set(shipId, sheet);
     }
-    await sheet.render({ force: true });
-    sheet.bringToFront();
+    let opened = false;
+    try {
+      await sheet.render({ force: true });
+      if (sheet.rendered) {
+        sheet.bringToFront();
+        opened = true;
+      }
+    } finally {
+      if (!opened && this.#sheets.get(shipId) === sheet) this.#sheets.delete(shipId);
+    }
   }
 
   static async #onOpen(this: ShipManager, _event: PointerEvent, target: HTMLElement) {

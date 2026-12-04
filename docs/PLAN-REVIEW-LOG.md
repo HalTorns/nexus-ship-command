@@ -59,3 +59,22 @@ Une entrée par round : date, lot, relecteur (Codex `gpt-6.2-sol` medium ou Clau
   - **Écartés, limites acceptées** (fenêtres de course de quelques millisecondes ou entre deux MJ simultanés) :
     - réarmer et dessiner une seconde coque avant le retour de `createRegion` ;
     - un autre MJ qui modifie une coque active pendant une activation concurrente (les modifications de Regions ne passent pas par la file des commandes).
+
+## 2026-12-04 — Refonte R1 (Codex `gpt-6.2-sol` medium : domaine, logos, interface et corrections ; Claude : cadrage, relecture, recette)
+
+- Décisions HalTorns (fil du projet) : postes à la place des salles, scène modèle et déploiement (lots R2 et R3).
+  Le catalogue est ramené à 16 postes :
+  - Réacteur = moteurs ;
+  - Communication = capteurs + communications ;
+  - Informatique = informatique + piratage ;
+  - Système électrique à la place de la batterie de secours.
+  Le logo du Lecteur du Voile est refait sans œil (cristal traversé par une onde).
+- Round Codex 1 : `REVISE`, 6 findings, tous retenus et corrigés par Codex (WO-R1-C) :
+  - saisie perdue au rafraîchissement ;
+  - migration v1 qui doit tolérer les champs inconnus ;
+  - source d'inventaire disparue non signalée ;
+  - entiers non sûrs acceptés ;
+  - champs en trop acceptés par les commandes du lot 0.1 ;
+  - cache des fiches mal vidé.
+- Round 2 (Claude, relecture du diff et recette rejouée) : `APPROVED`. Le rafraîchissement différé est vérifié par lecture
+  (l'ordre `change` → `focusout` conserve la saisie suivante).

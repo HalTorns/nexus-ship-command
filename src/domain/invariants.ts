@@ -156,7 +156,7 @@ export const validateShip = (ship: Ship): ShipIssue[] => {
     issues.push(...validateResource(resource, `resources.${index}`))
   );
   ship.cargo.forEach((line, index) => {
-    if (!Number.isInteger(line.quantity) || line.quantity < 0)
+    if (!Number.isSafeInteger(line.quantity) || line.quantity < 0)
       issues.push({ code: "cargoQuantityInvalid", path: `cargo.${index}.quantity` });
     if (line.descriptionSnapshot !== undefined && typeof line.descriptionSnapshot !== "string")
       issues.push({ code: "cargoDescriptionInvalid", path: `cargo.${index}.descriptionSnapshot` });

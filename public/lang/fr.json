@@ -86,6 +86,7 @@
       "Inventory": "Inventaire",
       "DropItem": "Glissez un objet ici",
       "ItemMissing": "Impossible de retrouver l’objet déposé.",
+      "SourceUnavailable": "source indisponible",
       "NoDescription": "Aucune description",
       "Decrease": "Diminuer",
       "Increase": "Augmenter",

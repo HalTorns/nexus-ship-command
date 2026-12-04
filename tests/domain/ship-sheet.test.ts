@@ -172,6 +172,25 @@ describe("commandes de la fiche du vaisseau", () => {
       applyCommand(ship, { action: "allocateEnergy", equipmentId: station.id, amount: 3 })
     ).toEqual({ ok: false, error: { code: "overCapacity", total: 5, capacity: 4 } });
   });
+
+  it.each<CommandAction>([
+    { action: "setEnergyCapacity", capacity: 2 ** 53 },
+    { action: "addStation", station: { ...station, maxEnergy: 2 ** 53 } },
+    { action: "updateStation", equipmentId: "engine", update: { maxEnergy: 2 ** 53 } },
+    { action: "allocateEnergy", equipmentId: "engine", amount: 2 ** 53 },
+    { action: "addCargo", line: { ...line, quantity: 2 ** 53 } },
+    { action: "setCargoQuantity", cargoId: "cargo", quantity: 2 ** 53 }
+  ])("rejette les entiers non sûrs pour %j au parseur et à l'application", (command) => {
+    expect(parseCommand({ ...base, ...command })).toBeNull();
+    expect(applyCommand(populatedShip(), command)).toMatchObject({ ok: false });
+  });
+
+  it("accepte la quantité maximale sûre à l'ajout et à la mise à jour", () => {
+    const quantity = Number.MAX_SAFE_INTEGER;
+    const ship = run(populatedShip(), { action: "addCargo", line: { ...line, quantity } });
+    const updated = run(ship, { action: "setCargoQuantity", cargoId: "cargo", quantity });
+    expect(updated.cargo.map((entry) => entry.quantity)).toEqual([quantity, quantity]);
+  });
 });
 
 describe("forme des commandes de la fiche", () => {

@@ -1,33 +1,47 @@
 import { validateShip, type ShipIssue } from "./invariants";
 import { DEFAULT_STATION_RADIUS, SHIP_SCHEMA_VERSION, type Ship } from "./ship";
 
-type Check = (value: unknown) => boolean;
+const invalid = Symbol("invalid shape");
+type Shape = (value: unknown, stripUnknown?: boolean) => unknown;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-const string: Check = (value) => typeof value === "string";
-const id: Check = (value) => typeof value === "string" && value.length > 0;
-const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
-const boolean: Check = (value) => typeof value === "boolean";
+const shape =
+  (check: (value: unknown) => boolean): Shape =>
+  (value) =>
+    check(value) ? value : invalid;
+const string = shape((value) => typeof value === "string");
+const isId = (value: unknown): value is string => typeof value === "string" && value.length > 0;
+const id = shape(isId);
+const number = shape((value) => typeof value === "number" && Number.isFinite(value));
+const boolean = shape((value) => typeof value === "boolean");
 const optional =
-  (check: Check): Check =>
-  (value) =>
-    value === undefined || check(value);
+  (parse: Shape): Shape =>
+  (value, stripUnknown) =>
+    value === undefined ? undefined : parse(value, stripUnknown);
 const array =
-  (check: Check): Check =>
-  (value) =>
-    Array.isArray(value) && Array.from(value).every(check);
-const oneOf =
-  (...values: unknown[]): Check =>
-  (value) =>
-    values.includes(value);
+  (parse: Shape): Shape =>
+  (value, stripUnknown) => {
+    if (!Array.isArray(value)) return invalid;
+    const entries = Array.from(value, (entry) => parse(entry, stripUnknown));
+    if (entries.includes(invalid)) return invalid;
+    return stripUnknown ? entries : value;
+  };
+const oneOf = (...values: unknown[]): Shape => shape((value) => values.includes(value));
 const object =
-  (fields: Record<string, Check>): Check =>
-  (value) =>
-    isRecord(value) &&
-    Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
-    Object.entries(fields).every(([key, check]) =>
-      check(Object.hasOwn(value, key) ? value[key] : undefined)
-    );
+  (fields: Record<string, Shape>): Shape =>
+  (value, stripUnknown) => {
+    if (!isRecord(value)) return invalid;
+    if (!stripUnknown && Object.keys(value).some((key) => !Object.hasOwn(fields, key)))
+      return invalid;
+    const projected: Record<string, unknown> = {};
+    for (const [key, parse] of Object.entries(fields)) {
+      const present = Object.hasOwn(value, key);
+      const entry = parse(present ? value[key] : undefined, stripUnknown);
+      if (entry === invalid) return invalid;
+      if (stripUnknown && present) projected[key] = entry;
+    }
+    return stripUnknown ? projected : value;
+  };
 
 const resourceShape = object({
   id,
@@ -107,11 +121,11 @@ const shipShape = (v2: boolean) =>
         imgSnapshot: optional(string),
         ...(v2 ? { descriptionSnapshot: optional(string) } : {}),
         quantity: number,
-        adapterData: optional(isRecord)
+        adapterData: optional(shape(isRecord))
       })
     ),
     representations: array(representationShape),
-    activeRepresentationId: (value) => value === null || id(value),
+    activeRepresentationId: shape((value) => value === null || isId(value)),
     incidents: array(
       object({ id, roomId: id, typeId: id, icon: string, visibility: oneOf("hidden", "crew") })
     ),
@@ -128,7 +142,10 @@ export type MigrationResult =
   { ok: true; ship: Ship; from: number } | { ok: false; error: MigrationError };
 
 // Chaque entrée transforme la version d'indice n en n + 1, sans modifier la source.
-const migrations: readonly ((raw: Record<string, unknown>) => Record<string, unknown> | null)[] = [
+const migrations: readonly ((
+  raw: Record<string, unknown>,
+  from: number
+) => Record<string, unknown> | null)[] = [
   (raw) => ({
     revision: 0,
     resources: [],
@@ -148,14 +165,15 @@ const migrations: readonly ((raw: Record<string, unknown>) => Record<string, unk
         : raw.energy,
     schemaVersion: 1
   }),
-  (raw) => {
-    if (!shipV1Shape(raw)) return null;
+  (raw, from) => {
+    const legacy = shipV1Shape(raw, from === 1);
+    if (!isRecord(legacy)) return null;
     return {
-      ...raw,
+      ...legacy,
       schemaVersion: 2,
       description: "",
-      energy: { ...(raw.energy as Record<string, unknown>), locked: true },
-      equipment: (raw.equipment as Record<string, unknown>[]).map((equipment) => ({
+      energy: { ...(legacy.energy as Record<string, unknown>), locked: true },
+      equipment: (legacy.equipment as Record<string, unknown>[]).map((equipment) => ({
         ...equipment,
         radius: DEFAULT_STATION_RADIUS
       }))
@@ -164,7 +182,7 @@ const migrations: readonly ((raw: Record<string, unknown>) => Record<string, unk
 ];
 
 export const migrateShip = (raw: unknown): MigrationResult => {
-  if (!isRecord(raw) || !id(raw.id) || !string(raw.name))
+  if (!isRecord(raw) || !isId(raw.id) || typeof raw.name !== "string")
     return { ok: false, error: { code: "invalidShape" } };
   const from = raw.schemaVersion === undefined ? 0 : raw.schemaVersion;
   if (typeof from !== "number" || !Number.isInteger(from) || from < 0)
@@ -174,11 +192,11 @@ export const migrateShip = (raw: unknown): MigrationResult => {
   for (let version = from; version < SHIP_SCHEMA_VERSION; version++) {
     const migrate = migrations[version];
     if (!migrate) return { ok: false, error: { code: "unsupportedVersion" } };
-    const next = migrate(migrated);
+    const next = migrate(migrated, from);
     if (!next) return { ok: false, error: { code: "invalidShape" } };
     migrated = next;
   }
-  if (!shipV2Shape(migrated)) return { ok: false, error: { code: "invalidShape" } };
+  if (shipV2Shape(migrated) === invalid) return { ok: false, error: { code: "invalidShape" } };
   // Tous les champs, y compris les collections imbriquées, ont été contrôlés ci-dessus.
   const ship = migrated as unknown as Ship;
   const issues = validateShip(ship);

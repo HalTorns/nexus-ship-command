@@ -14,6 +14,7 @@ import type { CommandService } from "../services/command-service";
 import { confirmRemoval, esc, loc, newId, notifyError } from "./sheet-controls";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
+const sheetFields = "input[data-field], textarea[data-field], select[name]";
 
 /** Valeurs de départ des modèles suggérés ; rien n'est obligatoire (spec §10.1). */
 const TEMPLATE_DEFAULTS: Record<string, Partial<Resource>> = {
@@ -33,10 +34,24 @@ function plainText(html: string): string {
   return template.content.textContent?.trim() ?? "";
 }
 
+function fieldSelector(field: HTMLElement): string {
+  const row = field.closest<HTMLElement>("[data-station-id], [data-resource-id]");
+  const scope = row?.dataset.stationId
+    ? `[data-station-id="${CSS.escape(row.dataset.stationId)}"] `
+    : row?.dataset.resourceId
+      ? `[data-resource-id="${CSS.escape(row.dataset.resourceId)}"] `
+      : "";
+  const key = field.dataset.field;
+  return key
+    ? `${scope}[data-field="${CSS.escape(key)}"]`
+    : `select[name="${CSS.escape(field.getAttribute("name") ?? "")}"]`;
+}
+
 export class ShipSheet extends HandlebarsApplicationMixin(ApplicationV2) {
   #unsubscribe: (() => void) | null = null;
   #renderedRevision: number | undefined;
   #pending: Promise<void> = Promise.resolve();
+  #deferredField: HTMLElement | null = null;
 
   constructor(
     readonly shipId: string,
@@ -112,6 +127,7 @@ export class ShipSheet extends HandlebarsApplicationMixin(ApplicationV2) {
       },
       cargo: ship.cargo.map((line) => ({
         ...line,
+        sourceUnavailable: !!line.itemUuid && !fromUuidSync(line.itemUuid, { strict: false }),
         description: plainText(line.descriptionSnapshot ?? ""),
         open: details.get(`cargo-${line.id}`) ?? false
       })),
@@ -136,18 +152,57 @@ export class ShipSheet extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#unsubscribe = this.repository.onChange(() => {
       const ship = this.ship;
       if (!ship) void this.close();
-      else if (ship.revision !== this.#renderedRevision) void this.render();
+      else if (ship.revision !== this.#renderedRevision) this.#refresh();
     });
   }
 
   override _onClose(options: never) {
     this.#unsubscribe?.();
     this.#unsubscribe = null;
+    this.#deferredField = null;
     super._onClose(options);
+  }
+
+  #refresh() {
+    const root = this.element;
+    if (!root || this.#deferredField) return;
+    const doc = root.ownerDocument;
+    const field = doc.activeElement;
+    if (!(field instanceof HTMLElement) || !root.contains(field) || !field.matches(sheetFields)) {
+      void this.render().catch(notifyError);
+      return;
+    }
+
+    this.#deferredField = field;
+    field.addEventListener(
+      "focusout",
+      (event) => {
+        if (this.#deferredField !== field) return;
+        this.#deferredField = null;
+        const next = event.relatedTarget ?? field;
+        const selector =
+          next instanceof HTMLElement && root.contains(next) && next.matches(sheetFields)
+            ? fieldSelector(next)
+            : null;
+        void this.render()
+          .then(() => {
+            if (
+              selector &&
+              this.rendered &&
+              (doc.activeElement === doc.body || doc.activeElement === this.element)
+            )
+              this.element.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+          })
+          .catch(notifyError);
+      },
+      { once: true }
+    );
   }
 
   override async _onRender(context: never, options: never) {
     await super._onRender(context, options);
+    if (this.#deferredField && !this.element.contains(this.#deferredField))
+      this.#deferredField = null;
     this.element
       .querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-field]")
       .forEach((el) => el.addEventListener("change", () => void this.#onField(el)));
@@ -182,11 +237,11 @@ export class ShipSheet extends HandlebarsApplicationMixin(ApplicationV2) {
           return game.i18n?.has(key) ? loc(key) : full;
         });
         ui.notifications?.error(`${loc("NSC.Manager.Refused")} : ${reason}`);
-        void this.render();
+        this.#refresh();
       })
       .catch((error: unknown) => {
         notifyError(error);
-        void this.render();
+        this.#refresh();
       });
     return this.#pending;
   }
@@ -224,7 +279,7 @@ export class ShipSheet extends HandlebarsApplicationMixin(ApplicationV2) {
     const value = numeric ? (raw === "" ? null : Number(raw)) : raw;
     if (numeric && value !== null && !Number.isFinite(value)) {
       ui.notifications?.error(loc("NSC.Manager.NotANumber"));
-      return void this.render();
+      return this.#refresh();
     }
     return this.run({ action: "updateResource", resourceId, update: { [field]: value } });
   }

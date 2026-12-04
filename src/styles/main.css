@@ -320,6 +320,15 @@
   overflow-wrap: anywhere;
 }
 
+.nsc .nsc-badge--danger {
+  display: inline-block;
+  padding: 0 0.3rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  color: var(--nsc-danger);
+  font-size: 0.75em;
+}
+
 .nsc .nsc-cargo-description {
   display: none;
   grid-column: 2 / -1;

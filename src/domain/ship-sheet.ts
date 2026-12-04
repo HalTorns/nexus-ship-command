@@ -26,7 +26,8 @@ type SheetResult =
   { ok: true; ship: Ship } | { ok: false; error: ShipSheetError | BuilderError | EnergyError };
 
 const validRadius = (radius: number): boolean => Number.isFinite(radius) && radius > 0;
-const validQuantity = (quantity: number): boolean => Number.isInteger(quantity) && quantity >= 0;
+const validQuantity = (quantity: number): boolean =>
+  Number.isSafeInteger(quantity) && quantity >= 0;
 const done = (ship: Ship): SheetResult => ({ ok: true, ship });
 
 function addStation(ship: Ship, station: StationInput): SheetResult {
@@ -37,7 +38,7 @@ function addStation(ship: Ship, station: StationInput): SheetResult {
   if (ship.equipment.some((entry) => entry.id === id))
     return { ok: false, error: { code: "duplicateId", id } };
   if (!validRadius(radius)) return { ok: false, error: { code: "stationRadiusInvalid", id } };
-  if (!Number.isInteger(maxEnergy))
+  if (!Number.isSafeInteger(maxEnergy))
     return { ok: false, error: { code: "notInteger", field: `${id}.maxEnergy` } };
   if (maxEnergy < 0) return { ok: false, error: { code: "negative", field: `${id}.maxEnergy` } };
   const equipment = createStation(station, maxEnergy > 0);

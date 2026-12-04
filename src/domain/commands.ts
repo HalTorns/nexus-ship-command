@@ -85,8 +85,12 @@ const id = (value: unknown): value is string =>
   typeof value === "string" && /^[\w.-]{1,64}$/.test(value);
 const finite = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
+const safeInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value);
 const exact = (raw: Record<string, unknown>, keys: string[]) =>
   Object.keys(raw).every((key) => keys.includes(key));
+const commandFields = (raw: Record<string, unknown>, ...keys: string[]) =>
+  exact(raw, ["action", "requestId", "shipId", "revision", ...keys]);
 const resourceFields = {
   name: (v: unknown) => typeof v === "string",
   icon: (v: unknown) => typeof v === "string",
@@ -128,7 +132,7 @@ function parseStation(raw: unknown): Extract<ShipSheetAction, { action: "addStat
     !id(typeId) ||
     typeof name !== "string" ||
     typeof icon !== "string" ||
-    !finite(maxEnergy) ||
+    !safeInteger(maxEnergy) ||
     !finite(radius)
   )
     return null;
@@ -148,7 +152,7 @@ function parseStationUpdate(
   if (
     (name !== undefined && typeof name !== "string") ||
     (icon !== undefined && typeof icon !== "string") ||
-    (maxEnergy !== undefined && !finite(maxEnergy)) ||
+    (maxEnergy !== undefined && !safeInteger(maxEnergy)) ||
     (radius !== undefined && !finite(radius))
   )
     return null;
@@ -177,7 +181,7 @@ function parseCargo(raw: unknown): Extract<ShipSheetAction, { action: "addCargo"
   if (
     !id(cargoId) ||
     typeof nameSnapshot !== "string" ||
-    !finite(quantity) ||
+    !safeInteger(quantity) ||
     (itemUuid !== undefined && (typeof itemUuid !== "string" || itemUuid.length === 0)) ||
     (imgSnapshot !== undefined && typeof imgSnapshot !== "string") ||
     (descriptionSnapshot !== undefined && typeof descriptionSnapshot !== "string")
@@ -195,8 +199,7 @@ function parseCargo(raw: unknown): Extract<ShipSheetAction, { action: "addCargo"
 }
 
 function parseShipSheetAction(raw: Record<string, unknown>): ShipSheetAction | null {
-  const fields = (...keys: string[]) =>
-    exact(raw, ["action", "requestId", "shipId", "revision", ...keys]);
+  const fields = (...keys: string[]) => commandFields(raw, ...keys);
   const { action, description, equipmentId, amount, locked, cargoId, quantity } = raw;
   switch (action) {
     case "setDescription":
@@ -210,7 +213,7 @@ function parseShipSheetAction(raw: Record<string, unknown>): ShipSheetAction | n
     case "removeStation":
       return fields("equipmentId") && id(equipmentId) ? { action, equipmentId } : null;
     case "allocateEnergy":
-      return fields("equipmentId", "amount") && id(equipmentId) && finite(amount)
+      return fields("equipmentId", "amount") && id(equipmentId) && safeInteger(amount)
         ? { action, equipmentId, amount }
         : null;
     case "setEnergyLocked":
@@ -218,7 +221,7 @@ function parseShipSheetAction(raw: Record<string, unknown>): ShipSheetAction | n
     case "addCargo":
       return fields("line") ? parseCargo(raw.line) : null;
     case "setCargoQuantity":
-      return fields("cargoId", "quantity") && id(cargoId) && finite(quantity)
+      return fields("cargoId", "quantity") && id(cargoId) && safeInteger(quantity)
         ? { action, cargoId, quantity }
         : null;
     case "removeCargo":
@@ -234,51 +237,60 @@ export function parseCommand(raw: unknown): Command | null {
     !record(raw) ||
     !id(raw.requestId) ||
     !id(raw.shipId) ||
-    !Number.isSafeInteger(raw.revision) ||
-    (raw.revision as number) < 0
+    !safeInteger(raw.revision) ||
+    raw.revision < 0
   )
     return null;
-  const base = { requestId: raw.requestId, shipId: raw.shipId, revision: raw.revision as number };
+  const base = { requestId: raw.requestId, shipId: raw.shipId, revision: raw.revision };
   if (typeof raw.action === "string" && BUILDER_ACTIONS.has(raw.action)) {
     const action = parseBuilderAction(raw);
     return action ? { ...base, ...action } : null;
   }
+  const fields = (...keys: string[]) => commandFields(raw, ...keys);
   switch (raw.action) {
     case "rename":
-      return typeof raw.name === "string" ? { ...base, action: raw.action, name: raw.name } : null;
+      return fields("name") && typeof raw.name === "string"
+        ? { ...base, action: raw.action, name: raw.name }
+        : null;
     case "setImage":
-      return typeof raw.img === "string" ? { ...base, action: raw.action, img: raw.img } : null;
+      return fields("img") && typeof raw.img === "string"
+        ? { ...base, action: raw.action, img: raw.img }
+        : null;
     case "setFaction":
-      return typeof raw.factionLabel === "string"
+      return fields("factionLabel") && typeof raw.factionLabel === "string"
         ? { ...base, action: raw.action, factionLabel: raw.factionLabel }
         : null;
     case "setEnergyCapacity":
-      return finite(raw.capacity) ? { ...base, action: raw.action, capacity: raw.capacity } : null;
+      return fields("capacity") && safeInteger(raw.capacity)
+        ? { ...base, action: raw.action, capacity: raw.capacity }
+        : null;
     case "addResource": {
+      if (!fields("resource")) return null;
       const resource = parseResource(raw.resource, false);
       return resource ? { ...base, action: raw.action, resource: resource as Resource } : null;
     }
     case "renameResource":
-      return id(raw.resourceId) && typeof raw.name === "string"
+      return fields("resourceId", "name") && id(raw.resourceId) && typeof raw.name === "string"
         ? { ...base, action: raw.action, resourceId: raw.resourceId, name: raw.name }
         : null;
     case "moveResource":
-      return id(raw.resourceId) && Number.isSafeInteger(raw.toIndex)
+      return fields("resourceId", "toIndex") && id(raw.resourceId) && safeInteger(raw.toIndex)
         ? {
             ...base,
             action: raw.action,
             resourceId: raw.resourceId,
-            toIndex: raw.toIndex as number
+            toIndex: raw.toIndex
           }
         : null;
     case "updateResource": {
+      if (!fields("resourceId", "update")) return null;
       const update = parseResource(raw.update, true);
       return id(raw.resourceId) && update
         ? { ...base, action: raw.action, resourceId: raw.resourceId, update }
         : null;
     }
     case "removeResource":
-      return id(raw.resourceId)
+      return fields("resourceId") && id(raw.resourceId)
         ? { ...base, action: raw.action, resourceId: raw.resourceId }
         : null;
     default: {

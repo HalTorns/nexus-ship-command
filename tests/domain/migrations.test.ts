@@ -60,14 +60,17 @@ describe("migrateShip", () => {
     });
     expect(raw).toEqual(before);
   });
-  it("refuse les champs inconnus avant de migrer la version 1", () => {
+  it("retire les champs d'import inconnus de la v1 sans modifier la source", () => {
     const raw = legacyShip();
-    expect(migrateShip({ ...raw, equipment: [{ ...raw.equipment[0], unexpected: true }] })).toEqual(
-      {
-        ok: false,
-        error: { code: "invalidShape" }
-      }
-    );
+    const imported = {
+      ...raw,
+      importSource: "legacy",
+      resources: [{ ...raw.resources[0], importIndex: 0 }],
+      equipment: [{ ...raw.equipment[0], unexpected: true }]
+    };
+    const before = structuredClone(imported);
+    expect(migrateShip(imported)).toEqual(migrateShip(raw));
+    expect(imported).toEqual(before);
   });
   it("est idempotente et conserve l'identité d'un vaisseau à jour", () => {
     const ship = populatedShip();

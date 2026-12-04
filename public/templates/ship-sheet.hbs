@@ -37,7 +37,12 @@
             <div class="nsc-list-row nsc-cargo-row" data-cargo-id="{{id}}">
               {{#if imgSnapshot}}<img class="nsc-thumb" src="{{imgSnapshot}}" alt="">{{else}}<i class="fa-solid fa-box" aria-hidden="true"></i>{{/if}}
               <details class="nsc-cargo-details" data-disclosure="cargo-{{id}}" {{#if open}}open{{/if}}>
-                <summary>{{nameSnapshot}}</summary>
+                <summary>
+                  {{nameSnapshot}}
+                  {{#if sourceUnavailable}}
+                    <span class="nsc-badge--danger">{{localize "NSC.Sheet.SourceUnavailable"}}</span>
+                  {{/if}}
+                </summary>
               </details>
               <button type="button" class="nsc-icon-button" data-action="adjustCargo" data-delta="-1" {{#unless quantity}}disabled{{/unless}}
                 aria-label="{{localize "NSC.Sheet.Decrease"}}" data-tooltip="{{localize "NSC.Sheet.Decrease"}}">

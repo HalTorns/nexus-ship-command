@@ -151,4 +151,20 @@ describe("validateShip", () => {
     ship.cargo[0].adapterData = { nested: { amount: Infinity } };
     expect(validateShip(ship).filter(({ code }) => code === "numberNotFinite")).toHaveLength(2);
   });
+
+  it("refuse les entiers non sûrs pour l'énergie et la cargaison", () => {
+    const ship = populatedShip();
+    ship.cargo[0].quantity = Number.MAX_SAFE_INTEGER;
+    expect(validateShip(ship)).toEqual([]);
+    ship.energy.capacity = 2 ** 53;
+    ship.cargo[0].quantity = 2 ** 53;
+    expect(validateShip(ship)).toEqual([
+      {
+        code: "energyInvalid",
+        path: "energy",
+        energyError: { code: "notInteger", field: "capacity" }
+      },
+      { code: "cargoQuantityInvalid", path: "cargo.0.quantity" }
+    ]);
+  });
 });
