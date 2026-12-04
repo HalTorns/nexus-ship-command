@@ -13,8 +13,10 @@ const sign = (v: number) => (Math.abs(v) < EPSILON ? 0 : Math.sign(v));
 const edges = (poly: Polygon): [Point, Point][] =>
   poly.map((p, i) => [p, poly[(i + 1) % poly.length]!]);
 
+// Distance à la droite (en pixels) plutôt que produit vectoriel brut : tolérance indépendante de l'échelle.
+const DISTANCE_EPSILON = 1e-6;
 const onSegment = (p: Point, a: Point, b: Point) =>
-  sign(cross(a, b, p)) === 0 &&
+  Math.abs(cross(a, b, p)) <= DISTANCE_EPSILON * Math.max(Math.hypot(b.x - a.x, b.y - a.y), 1) &&
   p.x >= Math.min(a.x, b.x) - EPSILON &&
   p.x <= Math.max(a.x, b.x) + EPSILON &&
   p.y >= Math.min(a.y, b.y) - EPSILON &&

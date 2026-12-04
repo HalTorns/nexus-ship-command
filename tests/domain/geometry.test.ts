@@ -152,6 +152,21 @@ describe("inclusion et chevauchement", () => {
     ];
     expect(polygonInside(rect(0, 0, 10, 10), outer)).toBe(false);
   });
+  it("contact sur un segment à grandes coordonnées : pas de chevauchement (arrondis)", () =>
+    expect(
+      polygonsOverlap(
+        [
+          { x: 10, y: 10 },
+          { x: 6775, y: 7523 },
+          { x: 10, y: 7523 }
+        ],
+        [
+          { x: 1240, y: 1376 },
+          { x: 4315, y: 4791 },
+          { x: 6775, y: 10 }
+        ]
+      )
+    ).toBe(false));
   it("inclusion, croisement, identiques et recouvrement partiel chevauchent", () => {
     expect(polygonsOverlap(rect(0, 0, 10, 10), rect(2, 2, 3, 3))).toBe(true);
     expect(polygonsOverlap(rect(0, 0, 10, 10), rect(5, -5, 2, 20))).toBe(true);
