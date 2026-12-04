@@ -209,14 +209,37 @@ R.nativeEditValid = await gm.evaluate(
 
 // --- Marqueurs : vrais clics canvas ---
 await gm.evaluate(() => canvas.tokens.activate());
-const placeMarker = async (equipment, x, y) => {
+const armMarker = async (equipment) => {
   await gm.click(
     `${B} li[data-id="${roomId("Passerelle")}"] li[data-equipment-id="${equipId(equipment)}"] [data-action=placeMarker]`
   );
+};
+const clickCanvas = async (x, y) => {
   const s = await toScreen(x, y);
   await gm.mouse.click(s.x, s.y);
   await settle();
 };
+const placeMarker = async (equipment, x, y) => {
+  await armMarker(equipment);
+  await clickCanvas(x, y);
+};
+await armMarker("Navigation");
+await gm.keyboard.press("Escape");
+await clickCanvas(300, 300);
+// Échap ferme aussi les fenêtres Foundry : rouvrir le builder si besoin.
+R.escapeClosedBuilder = !(await gm.$(B));
+if (R.escapeClosedBuilder) {
+  await gm.evaluate(([MOD, id]) => game.modules.get(MOD).api.openShipBuilder(id), [MOD, alpha.id]);
+  await gm.waitForSelector(B);
+  await gm.evaluate(() =>
+    foundry.applications.instances
+      .get("nsc-ship-builder")
+      .setPosition({ left: 700, top: 0, width: 640 })
+  );
+}
+R.markerEscape = !(await shipOf(gm, "Alpha")).representations[0].roomPlacements
+  .find((p) => p.roomId === roomId("Passerelle"))
+  .markers.some((m) => m.equipmentId === equipId("Navigation"));
 await placeMarker("Navigation", 100, 100); // hors salle : refusé
 R.markerOutsideNotice = await lastNotice(gm);
 await gm.evaluate(() => foundry.applications.instances.get("nsc-ship-builder")?.guards?.disarm?.());
@@ -245,6 +268,19 @@ R.orphanDeletable = await gm.evaluate(async (MOD) => {
   return !!copy.flags[MOD] && !canvas.scene.regions.get(copy.id);
 }, MOD);
 
+R.nativeDeleteWithoutFlag = await gm.evaluate(
+  async ([MOD, uuid]) => {
+    const region = fromUuidSync(uuid);
+    for (const key of ["kind", "shipId", "representationId", "roomId"]) {
+      await region.unsetFlag(MOD, key);
+    }
+    await region.delete();
+    const remaining = canvas.scene.regions.get(region.id);
+    return !!remaining && Object.keys(remaining.flags[MOD] ?? {}).length === 0;
+  },
+  [MOD, placements.find((p) => p.roomId === roomId("Passerelle")).regionUuid]
+);
+
 // --- AC12 : deux représentations, une active ---
 const tokens0 = await tokens(gm);
 await gm.click(`${B} li[data-representation-id="${repA}"] [data-action=activate]`);
@@ -252,14 +288,28 @@ await settle();
 await gm.evaluate(() => game.scenes.getName("NSC Recette B").view());
 await gm.waitForFunction(() => canvas.ready && canvas.scene?.name === "NSC Recette B");
 await gm.click(`${B} [data-action=newRepresentation]`);
-await gm.evaluate(() =>
-  canvas.scene.createEmbeddedDocuments("Region", [
-    { name: "Dessin", shapes: [{ type: "rectangle", x: 400, y: 400, width: 800, height: 500 }] }
-  ])
+const batch = await gm.evaluate(
+  async (MOD) =>
+    (
+      await canvas.scene.createEmbeddedDocuments("Region", [
+        {
+          name: "Dessin",
+          shapes: [{ type: "rectangle", x: 400, y: 400, width: 800, height: 500 }]
+        },
+        { name: "Dessin", shapes: [{ type: "rectangle", x: 100, y: 100, width: 100, height: 100 }] }
+      ])
+    ).map((r) => ({ uuid: r.uuid, marked: !!r.flags[MOD] })),
+  MOD
 );
 await settle();
 const before = await shipOf(gm, "Alpha");
 const repB = before.representations.find((r) => r.id !== repA)?.id;
+R.singleHullCapture =
+  batch.length === 2 &&
+  batch[0].marked &&
+  !batch[1].marked &&
+  before.representations.length === alpha.representations.length + 1 &&
+  before.representations.find((r) => r.id === repB)?.footprints[0]?.regionUuid === batch[0].uuid;
 await gm.click(`${B} li[data-representation-id="${repB}"] [data-action=activate]`);
 await settle();
 const after = await shipOf(gm, "Alpha");

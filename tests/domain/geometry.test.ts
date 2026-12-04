@@ -126,6 +126,32 @@ describe("inclusion et chevauchement", () => {
     expect(polygonsOverlap(rect(0, 0, 10, 10), rect(10, 2, 10, 5))).toBe(false);
     expect(polygonsOverlap(rect(0, 0, 10, 10), rect(10, 10, 10, 10))).toBe(false);
   });
+  it("détecte le chevauchement de deux L concaves sur une aire de 2", () => {
+    const a = [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 1, y: 10.5 },
+      { x: 6, y: 10.5 },
+      { x: 6, y: 11 },
+      { x: 0, y: 11 },
+      { x: 0, y: 9 }
+    ];
+    const b = a.map(({ x, y }) => ({ x: 1 - x, y: 20 - y }));
+    expect(polygonsOverlap(a, b)).toBe(true);
+  });
+  it("refuse un carré dont le bord traverse l'ouverture d'une entaille", () => {
+    const outer = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 4, y: 10 },
+      { x: 4, y: 2 },
+      { x: 2, y: 2 },
+      { x: 2, y: 10 },
+      { x: 0, y: 10 }
+    ];
+    expect(polygonInside(rect(0, 0, 10, 10), outer)).toBe(false);
+  });
   it("inclusion, croisement, identiques et recouvrement partiel chevauchent", () => {
     expect(polygonsOverlap(rect(0, 0, 10, 10), rect(2, 2, 3, 3))).toBe(true);
     expect(polygonsOverlap(rect(0, 0, 10, 10), rect(5, -5, 2, 20))).toBe(true);

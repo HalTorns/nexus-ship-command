@@ -58,6 +58,24 @@ describe("commandes du builder", () => {
     expect(ship.representations[0]!.roomPlacements[0]!.markers).toHaveLength(2);
   });
 
+  it("refuse les coordonnées de marqueur non finies", () => {
+    const ship = built();
+    for (const point of [
+      { x: NaN, y: 6 },
+      { x: 5, y: Infinity }
+    ]) {
+      expect(
+        refuse(ship, {
+          action: "setMarker",
+          representationId: "a",
+          roomId: "bridge",
+          equipmentId: "nav",
+          ...point
+        })
+      ).toBe("markerInvalid");
+    }
+  });
+
   it("refus typés", () => {
     const ship = built();
     expect(

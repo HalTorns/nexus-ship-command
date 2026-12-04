@@ -11,6 +11,7 @@ export type BuilderErrorCode =
   | "roomNotPlaced"
   | "equipmentNotFound"
   | "equipmentNotInRoom"
+  | "markerInvalid"
   | "representationNotFound"
   | "footprintMissing"
   | "regionInUse";
@@ -252,6 +253,11 @@ export function applyBuilder(ship: Ship, command: BuilderAction): BuilderResult 
       );
     case "setMarker":
     case "removeMarker": {
+      if (
+        command.action === "setMarker" &&
+        (!Number.isFinite(command.x) || !Number.isFinite(command.y))
+      )
+        return fail("markerInvalid");
       if (!room(command.roomId)?.equipmentIds.includes(command.equipmentId))
         return fail("equipmentNotInRoom", command.equipmentId);
       return withRepresentation(ship, command.representationId, (r) => {

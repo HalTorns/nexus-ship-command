@@ -85,11 +85,29 @@ export function pointInPolygon(p: Point, poly: Polygon): boolean {
 
 const strictlyInside = (p: Point, poly: Polygon) => !onBoundary(p, poly) && pointInPolygon(p, poly);
 
-const midpoints = (poly: Polygon) =>
-  edges(poly).map(([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }));
-
-const crosses = (a: Polygon, b: Polygon) =>
-  edges(a).some(([p, q]) => edges(b).some(([r, s]) => segmentsCross(p, q, r, s)));
+function* pieceMidpoints(poly: Polygon, cutter: Polygon): Generator<Point> {
+  const cutterEdges = edges(cutter);
+  for (const [a, b] of edges(poly)) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const cuts = new Set([0, 1]);
+    for (const [c, d] of cutterEdges) {
+      if (onSegment(c, a, b)) {
+        const t = Math.abs(dx) >= Math.abs(dy) ? (c.x - a.x) / dx : (c.y - a.y) / dy;
+        if (t > 0 && t < 1) cuts.add(t);
+      }
+      if (segmentsCross(a, b, c, d)) {
+        const start = cross(c, d, a);
+        cuts.add(start / (start - cross(c, d, b)));
+      }
+    }
+    const sorted = [...cuts].sort((x, y) => x - y);
+    for (let i = 1; i < sorted.length; i++) {
+      const t = (sorted[i - 1]! + sorted[i]!) / 2;
+      yield { x: a.x + t * dx, y: a.y + t * dy };
+    }
+  }
+}
 
 /** Un point strictement intérieur (centroïde, sinon milieu d'une diagonale intérieure). */
 function interiorPoint(poly: Polygon): Point | null {
@@ -116,17 +134,15 @@ function interiorPoint(poly: Polygon): Point | null {
 /** `inner` entièrement dans `outer` (contact avec le bord permis). */
 export const polygonInside = (inner: Polygon, outer: Polygon) =>
   inner.every((p) => pointInPolygon(p, outer)) &&
-  midpoints(inner).every((p) => pointInPolygon(p, outer)) &&
-  !crosses(inner, outer);
+  [...pieceMidpoints(inner, outer)].every((p) => pointInPolygon(p, outer));
 
 /** Recouvrement des intérieurs ; un mur ou un coin commun n'en est pas un. */
 export function polygonsOverlap(a: Polygon, b: Polygon): boolean {
-  if (crosses(a, b)) return true;
   for (const [x, y] of [
     [a, b],
     [b, a]
   ] as const) {
-    if ([...x, ...midpoints(x)].some((p) => strictlyInside(p, y))) return true;
+    for (const midpoint of pieceMidpoints(x, y)) if (strictlyInside(midpoint, y)) return true;
     const inner = interiorPoint(x);
     if (inner && strictlyInside(inner, y)) return true;
   }

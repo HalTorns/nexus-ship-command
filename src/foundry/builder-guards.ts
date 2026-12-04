@@ -41,6 +41,7 @@ const levelOf = (levels: Iterable<string> | undefined) => {
   const list = [...(levels ?? [])];
   return list.length === 1 ? list[0] : undefined;
 };
+const sortedLevels = (levels: Iterable<string> | undefined) => [...new Set(levels)].sort();
 const regionAt = (uuid: string) => fromUuidSync(uuid) as Region | null;
 const polygonOfRegion = (region: Region | null): Polygon | null => {
   const result = region && regionPolygon(region._source.shapes as unknown as ShapeSource[]);
@@ -143,6 +144,7 @@ export function diagnose(ship: Ship): Record<string, string[]> {
 
 export class BuilderGuards {
   #capture: Capture | null = null;
+  #pending: RegionFlag | null = null;
   #markerHandler: ((event: PIXI.FederatedPointerEvent) => void) | null = null;
   readonly #listeners = new Set<() => void>();
 
@@ -179,6 +181,16 @@ export class BuilderGuards {
   }
 
   register() {
+    this.commands.addValidator((ship, command) => {
+      if (command.action !== "setActiveRepresentation" || command.representationId === null)
+        return null;
+      const rep = ship.representations.find((r) => r.id === command.representationId)!;
+      const hulls = rep.footprints.flatMap((f) => {
+        const polygon = polygonOfRegion(regionAt(f.regionUuid));
+        return polygon ? [{ polygon, levelId: f.levelId }] : [];
+      });
+      return checkActiveOverlap(this.repository, ship, rep.sceneUuid, hulls);
+    });
     Hooks.on("preCreateRegion", this.#preCreate as never);
     Hooks.on("createRegion", this.#afterCreate as never);
     Hooks.on("preUpdateRegion", this.#preUpdate as never);
@@ -190,6 +202,7 @@ export class BuilderGuards {
     this.disarm();
     if (!canvas?.ready) return void ui.notifications?.warn("Aucune scène affichée");
     this.#capture = capture;
+    document.addEventListener("keydown", this.#onKeyDown, true);
     if (capture.kind === "marker") {
       this.#markerHandler = (event) => {
         if (event.button !== 0) return;
@@ -209,12 +222,17 @@ export class BuilderGuards {
   }
 
   disarm() {
+    document.removeEventListener("keydown", this.#onKeyDown, true);
     if (this.#markerHandler) canvas?.stage?.off("pointerdowncapture", this.#markerHandler);
     this.#markerHandler = null;
     if (!this.#capture) return;
     this.#capture = null;
     this.#emit();
   }
+
+  readonly #onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") this.disarm();
+  };
 
   async #placeMarker(
     capture: Extract<Capture, { kind: "marker" }>,
@@ -252,8 +270,7 @@ export class BuilderGuards {
     };
     const result = regionPolygon(region._source.shapes as unknown as ShapeSource[]);
     if (!result.ok) return refuse(GEOMETRY_REASONS[result.code]!);
-    const levels = [...(region._source.levels ?? [])];
-    if (!levels.length && canvas?.level?.id) levels.push(canvas.level.id);
+    const levels = canvas?.level?.id ? [canvas.level.id] : [...(region._source.levels ?? [])];
     const levelId = levelOf(levels);
     let flag: RegionFlag;
     if (capture.kind === "hull") {
@@ -275,14 +292,25 @@ export class BuilderGuards {
       visibility: CONST.REGION_VISIBILITY.LAYER,
       flags: { [MODULE_ID]: flag }
     } as never);
+    this.#pending = flag;
+    this.disarm();
     return undefined;
   };
 
   readonly #afterCreate = async (region: Region, _options: unknown, userId: string) => {
     const flag = flagOf(region);
-    const capture = this.#capture;
-    if (userId !== game.user?.id || !flag || !capture || capture.shipId !== flag.shipId) return;
-    this.disarm();
+    const pending = this.#pending;
+    if (
+      userId !== game.user?.id ||
+      !flag ||
+      !pending ||
+      flag.kind !== pending.kind ||
+      flag.shipId !== pending.shipId ||
+      flag.representationId !== pending.representationId ||
+      flag.roomId !== pending.roomId
+    )
+      return;
+    this.#pending = null;
     const levelId = levelOf(region._source.levels);
     const reply =
       flag.kind === "hull"
@@ -304,33 +332,33 @@ export class BuilderGuards {
     if (!reply.ok) await region.delete({ nscBuilder: true } as never);
   };
 
-  /** La Region est-elle réellement utilisée par le vaisseau de son flag ? */
-  #referenced(region: Region) {
-    const flag = flagOf(region);
-    const rep = flag
-      ? this.repository
-          .get(flag.shipId)
-          ?.representations.find((r) => r.id === flag.representationId)
-      : undefined;
-    return (
-      !!rep && [...rep.footprints, ...rep.roomPlacements].some((x) => x.regionUuid === region.uuid)
-    );
+  #findReference(region: Region) {
+    for (const { id } of this.repository.list()) {
+      const ship = this.repository.get(id);
+      if (!ship) continue;
+      for (const rep of ship.representations) {
+        if (rep.footprints.some((f) => f.regionUuid === region.uuid))
+          return { kind: "hull", ship, rep } as const;
+        const room = rep.roomPlacements.find((p) => p.regionUuid === region.uuid);
+        if (room) return { kind: "room", ship, rep, roomId: room.roomId } as const;
+      }
+    }
+    return null;
   }
 
   readonly #preUpdate = (region: Region, changes: Record<string, unknown>) => {
-    const flag = flagOf(region);
-    if (!flag || !("shapes" in changes || "levels" in changes)) return;
+    if (!("shapes" in changes || "levels" in changes)) return;
+    const reference = this.#findReference(region);
+    if (!reference) return;
+    const { ship, rep } = reference;
     const refuse = (reason: string) => {
       ui.notifications?.error(`Modification refusée : ${reason}`);
       return false;
     };
-    const ship = this.repository.get(flag.shipId);
-    const rep = ship?.representations.find((r) => r.id === flag.representationId);
-    // Une copie collée d'une Region marquée n'est référencée par aucun vaisseau : laissée libre.
-    if (!ship || !rep || !this.#referenced(region)) return;
     if (
       "levels" in changes &&
-      levelOf(changes.levels as string[]) !== levelOf(region._source.levels)
+      JSON.stringify(sortedLevels(changes.levels as string[] | undefined)) !==
+        JSON.stringify(sortedLevels(region._source.levels))
     )
       return refuse("changer le niveau d'une région du vaisseau n'est pas pris en charge");
     const result = regionPolygon(
@@ -339,35 +367,24 @@ export class BuilderGuards {
     if (!result.ok) return refuse(GEOMETRY_REASONS[result.code]!);
     const levelId = levelOf(region._source.levels);
     const reason =
-      flag.kind === "hull"
+      reference.kind === "hull"
         ? (changes.shapes as ShapeSource[] | undefined)?.[0]?.type !== "rectangle" &&
           "shapes" in changes
           ? "la coque doit rester un rectangle"
           : checkHull(this.repository, ship, rep, rep.sceneUuid, result.polygon, levelId)
-        : checkRoom(ship, rep, flag.roomId!, result.polygon, levelId);
+        : checkRoom(ship, rep, reference.roomId, result.polygon, levelId);
     return reason ? refuse(reason) : undefined;
   };
 
   readonly #preDelete = (region: Region, options: { nscBuilder?: boolean }) => {
-    if (options.nscBuilder || !this.#referenced(region)) return;
+    if (options.nscBuilder || !this.#findReference(region)) return;
     ui.notifications?.error(
       "Cette région appartient à un vaisseau : supprimez-la depuis le Ship Builder"
     );
     return false;
   };
 
-  /** Active une représentation après contrôle de superposition avec les autres vaisseaux actifs. */
   async activate(shipId: string, representationId: string | null) {
-    const ship = this.repository.get(shipId);
-    const rep = ship?.representations.find((r) => r.id === representationId);
-    if (ship && rep) {
-      const hulls = rep.footprints.flatMap((f) => {
-        const polygon = polygonOfRegion(regionAt(f.regionUuid));
-        return polygon ? [{ polygon, levelId: f.levelId }] : [];
-      });
-      const reason = checkActiveOverlap(this.repository, ship, rep.sceneUuid, hulls);
-      if (reason) return void ui.notifications?.error(`Activation refusée : ${reason}`);
-    }
     return this.run(shipId, { action: "setActiveRepresentation", representationId });
   }
 
