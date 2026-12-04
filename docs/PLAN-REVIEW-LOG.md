@@ -32,3 +32,13 @@ Une entrée par round : date, lot, relecteur (Codex `gpt-6.2-sol` medium ou Clau
   - Une borne ne pouvait pas être retirée via le socket : `null` est désormais accepté et vaut « pas de borne ».
   - Les icônes `fa-solid fa-…` étaient refusées.
   - Après corrections, la recette est verte : `docs/lot-0.1-results.md`.
+
+## 2026-12-04 — Lot 0.2 Builder (Claude seul : `gpt-6.2-sol` refusé avec le compte ChatGPT, option 3 choisie par HalTorns)
+
+- Round 1 (relecture du diff après la première recette) : `REVISE`.
+  - `setMarker` transmettait le champ `kind` de la capture : refusé par `parseCommand`.
+  - Le clic sur un token n'atteignait pas la capture d'icône.
+  - Une copie collée d'une Region marquée était protégée à tort : seules les Regions référencées le sont désormais.
+- Round 2 (relecture du diff final et de la recette complète) : `APPROVED`.
+  - Limites acceptées : contrôle de superposition dans le builder seulement ; Regions laissées sur les scènes quand on supprime un vaisseau.
+- **Décision (langue)** : le module est en français uniquement (décision HalTorns du 2026-12-03). `en.json` est supprimé et l'entrée `en` du manifeste pointe vers `fr.json`, pour qu'un Foundry en anglais affiche le texte français plutôt que les clés.

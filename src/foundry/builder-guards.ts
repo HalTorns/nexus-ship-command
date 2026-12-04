@@ -196,7 +196,7 @@ export class BuilderGuards {
         const point = event.getLocalPosition(canvas!.stage!);
         void this.#placeMarker(capture, { x: Math.round(point.x), y: Math.round(point.y) });
       };
-      canvas.stage!.on("pointerdown", this.#markerHandler);
+      canvas.stage!.on("pointerdowncapture", this.#markerHandler);
     } else {
       // Une Region contrôlée recevrait la forme au lieu d'en créer une nouvelle.
       canvas.regions?.releaseAll();
@@ -209,7 +209,7 @@ export class BuilderGuards {
   }
 
   disarm() {
-    if (this.#markerHandler) canvas?.stage?.off("pointerdown", this.#markerHandler);
+    if (this.#markerHandler) canvas?.stage?.off("pointerdowncapture", this.#markerHandler);
     this.#markerHandler = null;
     if (!this.#capture) return;
     this.#capture = null;
@@ -230,7 +230,14 @@ export class BuilderGuards {
     if (!pointInPolygon(point, polygon))
       return void ui.notifications?.error("Icône refusée : cliquez à l'intérieur de la salle");
     this.disarm();
-    await this.run(capture.shipId, { action: "setMarker", ...capture, ...point } as never);
+    const { representationId, roomId, equipmentId } = capture;
+    await this.run(capture.shipId, {
+      action: "setMarker",
+      representationId,
+      roomId,
+      equipmentId,
+      ...point
+    });
   }
 
   readonly #preCreate = (region: Region, _data: unknown, _options: unknown, userId: string) => {
@@ -297,6 +304,19 @@ export class BuilderGuards {
     if (!reply.ok) await region.delete({ nscBuilder: true } as never);
   };
 
+  /** La Region est-elle réellement utilisée par le vaisseau de son flag ? */
+  #referenced(region: Region) {
+    const flag = flagOf(region);
+    const rep = flag
+      ? this.repository
+          .get(flag.shipId)
+          ?.representations.find((r) => r.id === flag.representationId)
+      : undefined;
+    return (
+      !!rep && [...rep.footprints, ...rep.roomPlacements].some((x) => x.regionUuid === region.uuid)
+    );
+  }
+
   readonly #preUpdate = (region: Region, changes: Record<string, unknown>) => {
     const flag = flagOf(region);
     if (!flag || !("shapes" in changes || "levels" in changes)) return;
@@ -306,7 +326,8 @@ export class BuilderGuards {
     };
     const ship = this.repository.get(flag.shipId);
     const rep = ship?.representations.find((r) => r.id === flag.representationId);
-    if (!ship || !rep) return;
+    // Une copie collée d'une Region marquée n'est référencée par aucun vaisseau : laissée libre.
+    if (!ship || !rep || !this.#referenced(region)) return;
     if (
       "levels" in changes &&
       levelOf(changes.levels as string[]) !== levelOf(region._source.levels)
@@ -328,7 +349,7 @@ export class BuilderGuards {
   };
 
   readonly #preDelete = (region: Region, options: { nscBuilder?: boolean }) => {
-    if (!flagOf(region) || options.nscBuilder) return;
+    if (options.nscBuilder || !this.#referenced(region)) return;
     ui.notifications?.error(
       "Cette région appartient à un vaisseau : supprimez-la depuis le Ship Builder"
     );
