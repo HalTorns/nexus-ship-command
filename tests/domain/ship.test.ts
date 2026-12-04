@@ -16,16 +16,16 @@ it("crée des vaisseaux valides et indépendants avec une identité injectée", 
     activeRepresentationId: null
   });
   expect(validateShip(first)).toEqual([]);
-  expect(first.equipment).toHaveLength(19);
+  expect(first.equipment).toHaveLength(16);
   expect(first.equipment).toEqual(
-    STATION_CATALOG.map(({ id, name, icon, maxEnergy, kind }) => ({
+    STATION_CATALOG.map(({ id, name, icon, maxEnergy }) => ({
       id: expect.any(String),
       typeId: id,
       name,
       icon,
       maxEnergy,
       allocatedEnergy: 0,
-      canManageEnergy: kind === "consumer" && maxEnergy > 0,
+      canManageEnergy: maxEnergy > 0,
       status: "functional",
       actions: [],
       radius: 1

@@ -5,9 +5,9 @@ import type { Ship } from "../../src/domain/ship";
 import { populatedShip } from "./ship-fixture";
 
 const station = {
-  id: "sensors-1",
-  typeId: "sensors",
-  name: "Capteurs",
+  id: "comms-1",
+  typeId: "comms",
+  name: "Communication",
   icon: "fa-solid fa-satellite-dish",
   maxEnergy: 2,
   radius: 0.5
@@ -50,10 +50,9 @@ describe("commandes de la fiche du vaisseau", () => {
   });
 
   it.each([
-    ["sensors", true],
+    ["comms", true],
     ["custom", true],
-    ["reactor", false],
-    ["backup-battery", false]
+    ["reactor", true]
   ] as const)("ajoute et modifie un poste de type %s", (typeId, canManageEnergy) => {
     const ship = populatedShip();
     const added = run(ship, { action: "addStation", station: { ...station, typeId } });

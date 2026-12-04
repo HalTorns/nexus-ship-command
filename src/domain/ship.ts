@@ -131,10 +131,10 @@ export const createShip = (name: string, newId: () => string): Ship => ({
   resources: [],
   energy: { capacity: 10, locked: true },
   crew: [],
-  equipment: STATION_CATALOG.map(({ id: typeId, name, icon, maxEnergy, kind }) =>
+  equipment: STATION_CATALOG.map(({ id: typeId, name, icon, maxEnergy }) =>
     createStation(
       { id: newId(), typeId, name, icon, maxEnergy, radius: DEFAULT_STATION_RADIUS },
-      kind === "consumer" && maxEnergy > 0
+      maxEnergy > 0
     )
   ),
   roomDefinitions: [],

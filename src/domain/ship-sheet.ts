@@ -40,10 +40,7 @@ function addStation(ship: Ship, station: StationInput): SheetResult {
   if (!Number.isInteger(maxEnergy))
     return { ok: false, error: { code: "notInteger", field: `${id}.maxEnergy` } };
   if (maxEnergy < 0) return { ok: false, error: { code: "negative", field: `${id}.maxEnergy` } };
-  const equipment = createStation(
-    station,
-    (template?.kind ?? "consumer") === "consumer" && maxEnergy > 0
-  );
+  const equipment = createStation(station, maxEnergy > 0);
   return done({ ...ship, equipment: [...ship.equipment, equipment] });
 }
 
