@@ -18,6 +18,8 @@ describe("duplicateShip", () => {
     expect(clone).toMatchObject({
       name: "Copie",
       revision: 0,
+      description: ship.description,
+      energy: { capacity: 4, locked: false },
       img: ship.img,
       factionLabel: ship.factionLabel,
       representations: [],
@@ -40,11 +42,15 @@ describe("duplicateShip", () => {
     expect(clone.equipment[0].actions[0].resourceCost?.resourceId).toBe(clone.resources[0].id);
     expect(clone.crew[0].actorUuid).toBe(ship.crew[0].actorUuid);
     expect(clone.cargo[0].itemUuid).toBe(ship.cargo[0].itemUuid);
+    expect(clone.cargo[0].descriptionSnapshot).toBe(ship.cargo[0].descriptionSnapshot);
     expect(clone.equipment[0].typeId).toBe(ship.equipment[0].typeId);
+    expect(clone.equipment[0].radius).toBe(ship.equipment[0].radius);
     const changed = updateResource(clone, clone.resources[0].id, { value: 3 });
     expect(changed.ok && changed.ship.resources[0].value).toBe(3);
     clone.resources[0].value = 4;
     clone.energy.capacity = 100;
+    clone.energy.locked = true;
+    clone.equipment[0].radius = 3;
     clone.equipment[0].passive!.enabled = false;
     clone.equipment[0].actions[0].resourceCost!.amount = 9;
     (clone.cargo[0].adapterData!.nested as { value: number }).value = 99;

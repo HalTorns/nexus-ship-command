@@ -16,9 +16,10 @@ const refuse = (ship: Ship, command: CommandAction) => {
   return result.ok ? "ok" : result.error.code;
 };
 
-const built = () =>
-  run(
-    createShip("Voile", () => "ship"),
+const built = () => {
+  let sequence = 0;
+  return run(
+    createShip("Voile", () => `id-${++sequence}`),
     { action: "addEquipment", equipment: { id: "nav", name: "Navigation", icon: "fa-compass" } },
     { action: "addEquipment", equipment: { id: "com", name: "Comms", icon: "fa-tower-broadcast" } },
     {
@@ -51,6 +52,7 @@ const built = () =>
     },
     { action: "setMarker", representationId: "a", roomId: "bridge", equipmentId: "com", x: 7, y: 8 }
   );
+};
 
 describe("commandes du builder", () => {
   it("séquence complète sans problème d'invariant", () => {

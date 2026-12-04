@@ -1,3 +1,5 @@
+import { STATION_CATALOG } from "./stations";
+
 export type ID = string;
 export type UUID = string;
 export type EquipmentStatus = "functional" | "damaged" | "offline";
@@ -8,10 +10,11 @@ export interface Ship {
   schemaVersion: number;
   revision: number;
   name: string;
+  description: string;
   img?: string;
   factionLabel?: string;
   resources: Resource[];
-  energy: { capacity: number };
+  energy: { capacity: number; locked: boolean };
   crew: CrewMember[];
   equipment: Equipment[];
   roomDefinitions: RoomDefinition[];
@@ -49,6 +52,7 @@ export interface Equipment {
   maxEnergy: number;
   allocatedEnergy: number;
   canManageEnergy: boolean;
+  radius: number;
   actions: TerminalAction[];
   passive?: { label: string; enabled: boolean };
 }
@@ -85,6 +89,7 @@ export interface CargoLine {
   itemUuid?: UUID;
   nameSnapshot: string;
   imgSnapshot?: string;
+  descriptionSnapshot?: string;
   quantity: number;
   adapterData?: Record<string, unknown>;
 }
@@ -101,17 +106,37 @@ export interface Disclosure {
   fields: string[];
 }
 
-export const SHIP_SCHEMA_VERSION = 1;
+export const SHIP_SCHEMA_VERSION = 2;
+export const DEFAULT_STATION_RADIUS = 1;
+
+export type StationInput = Pick<
+  Equipment,
+  "id" | "typeId" | "name" | "icon" | "maxEnergy" | "radius"
+>;
+
+export const createStation = (station: StationInput, canManageEnergy: boolean): Equipment => ({
+  ...station,
+  status: "functional",
+  allocatedEnergy: 0,
+  canManageEnergy,
+  actions: []
+});
 
 export const createShip = (name: string, newId: () => string): Ship => ({
   id: newId(),
   schemaVersion: SHIP_SCHEMA_VERSION,
   revision: 0,
   name,
+  description: "",
   resources: [],
-  energy: { capacity: 0 },
+  energy: { capacity: 10, locked: true },
   crew: [],
-  equipment: [],
+  equipment: STATION_CATALOG.map(({ id: typeId, name, icon, maxEnergy, kind }) =>
+    createStation(
+      { id: newId(), typeId, name, icon, maxEnergy, radius: DEFAULT_STATION_RADIUS },
+      kind === "consumer" && maxEnergy > 0
+    )
+  ),
   roomDefinitions: [],
   cargo: [],
   representations: [],

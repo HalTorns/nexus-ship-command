@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { migrateShip } from "../../src/domain/migrations";
-import { createShip } from "../../src/domain/ship";
-import { populatedShip } from "./ship-fixture";
+import { legacyShip, populatedShip } from "./ship-fixture";
 
 describe("migrateShip", () => {
   it("complète la version 0 sans muter la source", () => {
@@ -9,26 +8,71 @@ describe("migrateShip", () => {
     expect(migrateShip(raw)).toEqual({
       ok: true,
       from: 0,
-      ship: createShip("Ancien", () => "legacy")
+      ship: {
+        ...raw,
+        schemaVersion: 2,
+        revision: 0,
+        description: "",
+        resources: [],
+        crew: [],
+        equipment: [],
+        energy: { capacity: 0, locked: true },
+        roomDefinitions: [],
+        cargo: [],
+        representations: [],
+        activeRepresentationId: null,
+        incidents: [],
+        disclosures: []
+      }
     });
     expect(raw).toEqual({ id: "legacy", name: "Ancien" });
   });
   it("préserve les champs existants et complète la capacité manquante", () => {
-    const raw = { ...populatedShip(), schemaVersion: 0, energy: {} };
+    const raw = { ...legacyShip(), schemaVersion: 0, energy: {} };
     raw.equipment[0].allocatedEnergy = 0;
     const before = structuredClone(raw);
     const result = migrateShip(raw);
     expect(result).toMatchObject({
       ok: true,
       from: 0,
-      ship: { revision: 12, schemaVersion: 1, energy: { capacity: 0 }, resources: raw.resources }
+      ship: {
+        revision: 12,
+        schemaVersion: 2,
+        energy: { capacity: 0, locked: true },
+        resources: raw.resources
+      }
     });
     expect(raw).toEqual(before);
+  });
+  it("migre la version 1 sans modifier les données existantes", () => {
+    const raw = legacyShip();
+    const before = structuredClone(raw);
+    expect(migrateShip(raw)).toEqual({
+      ok: true,
+      from: 1,
+      ship: {
+        ...before,
+        schemaVersion: 2,
+        description: "",
+        energy: { capacity: 4, locked: true },
+        equipment: [{ ...before.equipment[0], radius: 1 }]
+      }
+    });
+    expect(raw).toEqual(before);
+  });
+  it("refuse les champs inconnus avant de migrer la version 1", () => {
+    const raw = legacyShip();
+    expect(migrateShip({ ...raw, equipment: [{ ...raw.equipment[0], unexpected: true }] })).toEqual(
+      {
+        ok: false,
+        error: { code: "invalidShape" }
+      }
+    );
   });
   it("est idempotente et conserve l'identité d'un vaisseau à jour", () => {
     const ship = populatedShip();
     const result = migrateShip(ship);
-    expect(result).toEqual({ ok: true, from: 1, ship });
+    expect(result).toEqual({ ok: true, from: 2, ship });
     if (!result.ok) throw new Error("Échec de migration");
     expect(result.ship).toBe(ship);
     expect(migrateShip(result.ship)).toEqual(result);
@@ -38,7 +82,7 @@ describe("migrateShip", () => {
     expect(again.ok && again.ship).toBe(legacy.ship);
   });
   it("refuse une version future", () => {
-    expect(migrateShip({ ...populatedShip(), schemaVersion: 2 })).toEqual({
+    expect(migrateShip({ ...populatedShip(), schemaVersion: 3 })).toEqual({
       ok: false,
       error: { code: "futureVersion" }
     });
@@ -77,7 +121,15 @@ describe("migrateShip", () => {
     { resources: new Array(1) },
     { activeRepresentationId: 3 },
     { revision: NaN },
-    { img: 3 }
+    { img: 3 },
+    { description: null },
+    { energy: { capacity: 4, locked: "true" } },
+    { energy: { capacity: 4 } },
+    { energy: { capacity: 4, locked: true, extra: 1 } },
+    { equipment: [{ ...populatedShip().equipment[0], radius: "1" }] },
+    { cargo: [{ ...populatedShip().cargo[0], descriptionSnapshot: 2 }] },
+    { cargo: [{ ...populatedShip().cargo[0], extra: true }] },
+    { extra: true }
   ])("valide les formes imbriquées %j", (patch) => {
     expect(migrateShip({ ...populatedShip(), ...patch })).toMatchObject({
       ok: false,
@@ -85,7 +137,7 @@ describe("migrateShip", () => {
     });
   });
   it("refuse les invariants invalides après migration", () => {
-    const raw = { ...populatedShip(), schemaVersion: 0, activeRepresentationId: "missing" };
+    const raw = { ...legacyShip(), schemaVersion: 0, activeRepresentationId: "missing" };
     expect(migrateShip(raw)).toMatchObject({
       ok: false,
       error: {

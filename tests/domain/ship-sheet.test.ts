@@ -1,0 +1,217 @@
+import { describe, expect, it } from "vitest";
+import { applyCommand, parseCommand, type CommandAction } from "../../src/domain/commands";
+import { validateShip } from "../../src/domain/invariants";
+import type { Ship } from "../../src/domain/ship";
+import { populatedShip } from "./ship-fixture";
+
+const station = {
+  id: "sensors-1",
+  typeId: "sensors",
+  name: "Capteurs",
+  icon: "fa-solid fa-satellite-dish",
+  maxEnergy: 2,
+  radius: 0.5
+};
+const line = {
+  id: "new-cargo",
+  itemUuid: "Item.supplies",
+  nameSnapshot: "Vivres",
+  imgSnapshot: "vivres.webp",
+  descriptionSnapshot: "Rations",
+  quantity: 0
+};
+const base = { requestId: "r1", shipId: "ship", revision: 12 };
+
+function run(ship: Ship, command: CommandAction): Ship {
+  const parsed = parseCommand({ ...base, ...command });
+  if (!parsed) throw new Error("Forme de commande invalide");
+  expect(parsed).toEqual({ ...base, ...command });
+  const result = applyCommand(ship, parsed);
+  if (!result.ok) throw new Error(result.error.code);
+  expect(result.ship.revision).toBe(ship.revision);
+  expect(validateShip(result.ship)).toEqual([]);
+  return result.ship;
+}
+
+describe("commandes de la fiche du vaisseau", () => {
+  it("modifie la description et verrouille l'énergie sans changer la source", () => {
+    const ship = populatedShip();
+    const before = structuredClone(ship);
+    const description = "é".repeat(20_000);
+    const described = run(ship, { action: "setDescription", description });
+    expect(described.description).toBe(description);
+    const locked = run(described, { action: "setEnergyLocked", locked: true });
+    expect(locked.energy).toEqual({ capacity: 4, locked: true });
+    const expanded = run(locked, { action: "setEnergyCapacity", capacity: 6 });
+    expect(expanded.energy).toEqual({ capacity: 6, locked: true });
+    expect(run(expanded, { action: "setEnergyLocked", locked: false }).energy.locked).toBe(false);
+    expect(run(described, { action: "setDescription", description: "" }).description).toBe("");
+    expect(ship).toEqual(before);
+  });
+
+  it.each([
+    ["sensors", true],
+    ["custom", true],
+    ["reactor", false],
+    ["backup-battery", false]
+  ] as const)("ajoute et modifie un poste de type %s", (typeId, canManageEnergy) => {
+    const ship = populatedShip();
+    const added = run(ship, { action: "addStation", station: { ...station, typeId } });
+    const created = added.equipment[1];
+    expect(created).toEqual({
+      ...station,
+      typeId,
+      canManageEnergy,
+      status: "functional",
+      actions: [],
+      allocatedEnergy: 0
+    });
+    const update = { name: "Nouveau nom", icon: "fa-solid fa-star", maxEnergy: 3, radius: 1.5 };
+    const updated = run(added, { action: "updateStation", equipmentId: created.id, update });
+    expect(updated.equipment[1]).toEqual({ ...created, ...update });
+    const partial = run(updated, {
+      action: "updateStation",
+      equipmentId: created.id,
+      update: { radius: 1 }
+    });
+    expect(partial.equipment[1]).toEqual({ ...updated.equipment[1], radius: 1 });
+    expect(added.equipment[1].radius).toBe(0.5);
+    expect(ship.equipment).toHaveLength(1);
+  });
+
+  it("supprime un poste ainsi que ses références dans les salles et marqueurs", () => {
+    const ship = populatedShip();
+    const removed = run(ship, { action: "removeStation", equipmentId: "engine" });
+    expect(removed.equipment).toEqual([]);
+    expect(removed.roomDefinitions[0].equipmentIds).toEqual([]);
+    expect(removed.representations[0].roomPlacements[0].markers).toEqual([]);
+    expect(ship.roomDefinitions[0].equipmentIds).toEqual(["engine"]);
+  });
+
+  it("fixe une allocation absolue et peut la remettre à zéro", () => {
+    const ship = populatedShip();
+    const allocated = run(ship, { action: "allocateEnergy", equipmentId: "engine", amount: 4 });
+    expect(allocated.equipment[0].allocatedEnergy).toBe(4);
+    const released = run(allocated, { action: "allocateEnergy", equipmentId: "engine", amount: 0 });
+    expect(released.equipment[0].allocatedEnergy).toBe(0);
+    expect(ship.equipment[0].allocatedEnergy).toBe(2);
+  });
+
+  it("ajoute, réapprovisionne, vide et retire une ligne de cargaison", () => {
+    const ship = populatedShip();
+    const added = run(ship, { action: "addCargo", line });
+    expect(added.cargo).toEqual([...ship.cargo, line]);
+    const filled = run(added, { action: "setCargoQuantity", cargoId: line.id, quantity: 4 });
+    expect(filled.cargo[1]).toEqual({ ...line, quantity: 4 });
+    const emptied = run(filled, { action: "setCargoQuantity", cargoId: line.id, quantity: 0 });
+    expect(emptied.cargo[1]).toEqual(line);
+    const removed = run(emptied, { action: "removeCargo", cargoId: line.id });
+    expect(removed.cargo).toEqual(ship.cargo);
+    expect(ship.cargo).toHaveLength(1);
+  });
+
+  const refusals: [CommandAction, string][] = [
+    [{ action: "setDescription", description: "x".repeat(20_001) }, "descriptionInvalid"],
+    [
+      Object.assign({ action: "setDescription" as const, description: "" }, { description: 5 }),
+      "descriptionInvalid"
+    ],
+    [{ action: "addStation", station: { ...station, id: "engine" } }, "duplicateId"],
+    [{ action: "addStation", station: { ...station, typeId: "unknown" } }, "stationTypeInvalid"],
+    [{ action: "addStation", station: { ...station, maxEnergy: -1 } }, "negative"],
+    [{ action: "addStation", station: { ...station, maxEnergy: 1.5 } }, "notInteger"],
+    [{ action: "addStation", station: { ...station, radius: 0 } }, "stationRadiusInvalid"],
+    [{ action: "addStation", station: { ...station, radius: Infinity } }, "stationRadiusInvalid"],
+    [{ action: "updateStation", equipmentId: "absent", update: {} }, "equipmentNotFound"],
+    [
+      { action: "updateStation", equipmentId: "engine", update: { radius: -1 } },
+      "stationRadiusInvalid"
+    ],
+    [
+      { action: "updateStation", equipmentId: "engine", update: { maxEnergy: 1, name: "Autre" } },
+      "aboveMax"
+    ],
+    [{ action: "updateStation", equipmentId: "engine", update: { maxEnergy: -1 } }, "negative"],
+    [{ action: "updateStation", equipmentId: "engine", update: { maxEnergy: 1.5 } }, "notInteger"],
+    [{ action: "removeStation", equipmentId: "absent" }, "equipmentNotFound"],
+    [{ action: "allocateEnergy", equipmentId: "absent", amount: 1 }, "unknownConsumer"],
+    [{ action: "allocateEnergy", equipmentId: "engine", amount: 5 }, "aboveMax"],
+    [{ action: "allocateEnergy", equipmentId: "engine", amount: 1.5 }, "notInteger"],
+    [{ action: "allocateEnergy", equipmentId: "engine", amount: -1 }, "negative"],
+    [
+      Object.assign({ action: "setEnergyLocked" as const, locked: true }, { locked: "true" }),
+      "energyLockInvalid"
+    ],
+    [{ action: "addCargo", line: { ...line, id: "cargo" } }, "duplicateId"],
+    [{ action: "addCargo", line: { ...line, quantity: -1 } }, "cargoQuantityInvalid"],
+    [{ action: "addCargo", line: { ...line, quantity: 0.5 } }, "cargoQuantityInvalid"],
+    [
+      { action: "addCargo", line: Object.assign({ ...line }, { descriptionSnapshot: 5 }) },
+      "cargoDescriptionInvalid"
+    ],
+    [{ action: "setCargoQuantity", cargoId: "cargo", quantity: -1 }, "cargoQuantityInvalid"],
+    [{ action: "setCargoQuantity", cargoId: "cargo", quantity: 0.5 }, "cargoQuantityInvalid"],
+    [{ action: "setCargoQuantity", cargoId: "absent", quantity: 1 }, "cargoNotFound"],
+    [{ action: "removeCargo", cargoId: "absent" }, "cargoNotFound"]
+  ];
+  it.each(refusals.map(([command, code]) => ({ command, code })))(
+    "refuse $command.action avec $code sans modifier le vaisseau",
+    ({ command, code }) => {
+      const ship = populatedShip();
+      const before = structuredClone(ship);
+      expect(applyCommand(ship, command)).toMatchObject({ ok: false, error: { code } });
+      expect(ship).toEqual(before);
+    }
+  );
+
+  it("refuse une allocation quand le total dépasserait la capacité", () => {
+    const ship = run(populatedShip(), {
+      action: "addStation",
+      station: { ...station, maxEnergy: 3 }
+    });
+    expect(
+      applyCommand(ship, { action: "allocateEnergy", equipmentId: station.id, amount: 3 })
+    ).toEqual({ ok: false, error: { code: "overCapacity", total: 5, capacity: 4 } });
+  });
+});
+
+describe("forme des commandes de la fiche", () => {
+  it.each([
+    { action: "setDescription", description: 1 },
+    { action: "addStation", station: { ...station, typeId: undefined } },
+    { action: "addStation", station: { ...station, maxEnergy: "2" } },
+    { action: "addStation", station: { ...station, canManageEnergy: true } },
+    { action: "updateStation", equipmentId: "engine", update: { radius: null } },
+    { action: "updateStation", equipmentId: "engine", update: { typeId: "custom" } },
+    { action: "updateStation", equipmentId: "engine", update: { name: 7 } },
+    { action: "removeStation", equipmentId: 7 },
+    { action: "allocateEnergy", equipmentId: "engine", amount: NaN },
+    { action: "setEnergyLocked", locked: "false" },
+    { action: "addCargo", line: { ...line, descriptionSnapshot: 7 } },
+    { action: "addCargo", line: { ...line, itemUuid: 7 } },
+    { action: "addCargo", line: { ...line, imgSnapshot: null } },
+    { action: "addCargo", line: { ...line, adapterData: {} } },
+    { action: "setCargoQuantity", cargoId: "cargo", quantity: "1" },
+    { action: "removeCargo", cargoId: null }
+  ])("rejette la forme invalide %#", (command) => {
+    expect(parseCommand({ ...base, ...command })).toBeNull();
+  });
+
+  it.each<CommandAction>([
+    { action: "setDescription", description: "" },
+    { action: "addStation", station },
+    { action: "updateStation", equipmentId: "engine", update: { maxEnergy: 2 } },
+    { action: "removeStation", equipmentId: "engine" },
+    { action: "allocateEnergy", equipmentId: "engine", amount: 2 },
+    { action: "setEnergyLocked", locked: false },
+    { action: "addCargo", line: { id: line.id, nameSnapshot: line.nameSnapshot, quantity: 0 } },
+    { action: "setCargoQuantity", cargoId: "cargo", quantity: 1 },
+    { action: "removeCargo", cargoId: "cargo" }
+  ])("reconstruit %j et refuse un champ supplémentaire", (command) => {
+    const raw = { ...base, ...command };
+    const parsed = parseCommand(raw);
+    expect(parsed).toEqual(raw);
+    expect(parsed).not.toBe(raw);
+    expect(parseCommand({ ...raw, extra: true })).toBeNull();
+  });
+});

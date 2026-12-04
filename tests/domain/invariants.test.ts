@@ -44,6 +44,12 @@ const invalidCases: Record<ShipIssueCode, (ship: Ship) => void> = {
   cargoQuantityInvalid: (s) => {
     s.cargo[0].quantity = 0.5;
   },
+  cargoDescriptionInvalid: (s) => {
+    Object.assign(s.cargo[0], { descriptionSnapshot: 42 });
+  },
+  stationRadiusInvalid: (s) => {
+    s.equipment[0].radius = 0;
+  },
   duplicateId: (s) => {
     s.resources.push({ ...s.resources[0] });
   },
@@ -51,7 +57,7 @@ const invalidCases: Record<ShipIssueCode, (ship: Ship) => void> = {
     s.representations[0].roomPlacements[0].markers[0].x = Infinity;
   },
   schemaVersionInvalid: (s) => {
-    s.schemaVersion = 2;
+    s.schemaVersion = 1;
   },
   revisionInvalid: (s) => {
     s.revision = -1;
@@ -69,6 +75,14 @@ describe("validateShip", () => {
     const ship = populatedShip();
     invalidate(ship);
     expect(validateShip(ship)).toContainEqual(expect.objectContaining({ code }));
+  });
+  it.each([-1, NaN, Infinity])("refuse le rayon %s", (radius) => {
+    const ship = populatedShip();
+    ship.equipment[0].radius = radius;
+    expect(validateShip(ship)).toContainEqual({
+      code: "stationRadiusInvalid",
+      path: "equipment.0.radius"
+    });
   });
   it.each([
     "resources",

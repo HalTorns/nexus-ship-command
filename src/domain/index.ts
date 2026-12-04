@@ -4,6 +4,7 @@ export * from "./energy";
 export * from "./presence";
 export * from "./requests";
 export * from "./ship";
+export { STATION_CATALOG, stationIconPath } from "./stations";
 export * from "./invariants";
 export * from "./resources";
 export * from "./duplicate";

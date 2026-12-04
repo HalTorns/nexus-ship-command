@@ -1,7 +1,20 @@
-import { createShip, type Ship } from "../../src/domain/ship";
+import {
+  SHIP_SCHEMA_VERSION,
+  type CargoLine,
+  type Equipment,
+  type Ship
+} from "../../src/domain/ship";
 
-export const populatedShip = (): Ship => ({
-  ...createShip("Voile", () => "ship"),
+type LegacyShip = Omit<Ship, "description" | "energy" | "equipment" | "cargo"> & {
+  energy: Pick<Ship["energy"], "capacity">;
+  equipment: Omit<Equipment, "radius">[];
+  cargo: Omit<CargoLine, "descriptionSnapshot">[];
+};
+
+export const legacyShip = (): LegacyShip => ({
+  id: "ship",
+  name: "Voile",
+  schemaVersion: 1,
   revision: 12,
   img: "ship.webp",
   factionLabel: "Explorateurs",
@@ -86,3 +99,18 @@ export const populatedShip = (): Ship => ({
   ],
   disclosures: [{ id: "disclosure", userIds: ["user"], fields: ["name"] }]
 });
+
+export const populatedShip = (): Ship => {
+  const ship = legacyShip();
+  return {
+    ...ship,
+    schemaVersion: SHIP_SCHEMA_VERSION,
+    description: "Vaisseau d'exploration",
+    energy: { ...ship.energy, locked: false },
+    equipment: ship.equipment.map((equipment) => ({ ...equipment, radius: 2 })),
+    cargo: ship.cargo.map((line) => ({
+      ...line,
+      descriptionSnapshot: "Contient des pièces détachées"
+    }))
+  };
+};

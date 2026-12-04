@@ -1,4 +1,4 @@
-import { validateEnergy, type EnergyError } from "./energy";
+import { shipEnergyState, validateEnergy, type EnergyError } from "./energy";
 import { SHIP_SCHEMA_VERSION, type Resource, type Ship } from "./ship";
 
 export type ShipIssueCode =
@@ -15,6 +15,8 @@ export type ShipIssueCode =
   | "resourceValuePrecision"
   | "resourceIconInvalid"
   | "cargoQuantityInvalid"
+  | "cargoDescriptionInvalid"
+  | "stationRadiusInvalid"
   | "duplicateId"
   | "numberNotFinite"
   | "schemaVersionInvalid"
@@ -144,14 +146,11 @@ export const validateShip = (ship: Ship): ShipIssue[] => {
     issues
   );
   checkReferences(ship, issues);
-  const energyError = validateEnergy({
-    capacity: ship.energy.capacity,
-    consumers: ship.equipment.map((equipment) => ({
-      id: equipment.id,
-      maxEnergy: equipment.maxEnergy,
-      allocated: equipment.allocatedEnergy
-    }))
+  ship.equipment.forEach(({ radius }, index) => {
+    if (!Number.isFinite(radius) || radius <= 0)
+      issues.push({ code: "stationRadiusInvalid", path: `equipment.${index}.radius` });
   });
+  const energyError = validateEnergy(shipEnergyState(ship));
   if (energyError) issues.push({ code: "energyInvalid", path: "energy", energyError });
   ship.resources.forEach((resource, index) =>
     issues.push(...validateResource(resource, `resources.${index}`))
@@ -159,6 +158,8 @@ export const validateShip = (ship: Ship): ShipIssue[] => {
   ship.cargo.forEach((line, index) => {
     if (!Number.isInteger(line.quantity) || line.quantity < 0)
       issues.push({ code: "cargoQuantityInvalid", path: `cargo.${index}.quantity` });
+    if (line.descriptionSnapshot !== undefined && typeof line.descriptionSnapshot !== "string")
+      issues.push({ code: "cargoDescriptionInvalid", path: `cargo.${index}.descriptionSnapshot` });
   });
   return issues;
 };

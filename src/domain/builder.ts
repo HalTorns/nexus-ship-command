@@ -1,6 +1,15 @@
 // Commandes du Ship Builder (spec §7.2, §7.3) : cohérence des références seulement.
 // La géométrie vit dans les Regions natives et est contrôlée côté Foundry avec geometry.ts.
-import type { Equipment, ID, Representation, RoomDefinition, Ship, UUID } from "./ship";
+import {
+  createStation,
+  DEFAULT_STATION_RADIUS,
+  type Equipment,
+  type ID,
+  type Representation,
+  type RoomDefinition,
+  type Ship,
+  type UUID
+} from "./ship";
 
 export type BuilderErrorCode =
   | "duplicateId"
@@ -147,15 +156,15 @@ export function applyBuilder(ship: Ship, command: BuilderAction): BuilderResult 
         ...ship,
         equipment: [
           ...ship.equipment,
-          {
-            ...command.equipment,
-            typeId: "generic",
-            status: "functional",
-            maxEnergy: 0,
-            allocatedEnergy: 0,
-            canManageEnergy: false,
-            actions: []
-          }
+          createStation(
+            {
+              ...command.equipment,
+              typeId: "generic",
+              maxEnergy: 0,
+              radius: DEFAULT_STATION_RADIUS
+            },
+            false
+          )
         ]
       });
     case "renameEquipment":

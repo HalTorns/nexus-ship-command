@@ -5,7 +5,7 @@ import {
   type BuilderAction,
   type BuilderError
 } from "./builder";
-import { setCapacity, type EnergyError } from "./energy";
+import { setCapacity, shipEnergyState, type EnergyError } from "./energy";
 import {
   addResource,
   moveResource,
@@ -15,6 +15,7 @@ import {
   type ResourceError,
   type ResourceUpdate
 } from "./resources";
+import { applyShipSheetAction, type ShipSheetAction, type ShipSheetError } from "./ship-sheet";
 import type { Resource, Ship } from "./ship";
 
 export type CommandAction =
@@ -27,11 +28,13 @@ export type CommandAction =
   | { action: "updateResource"; resourceId: string; update: ResourceUpdate }
   | { action: "removeResource"; resourceId: string }
   | { action: "setEnergyCapacity"; capacity: number }
-  | BuilderAction;
+  | BuilderAction
+  | ShipSheetAction;
 
 export type Command = CommandAction & { requestId: string; shipId: string; revision: number };
 export type CommandResult =
-  { ok: true; ship: Ship } | { ok: false; error: ResourceError | EnergyError | BuilderError };
+  | { ok: true; ship: Ship }
+  | { ok: false; error: ResourceError | EnergyError | BuilderError | ShipSheetError };
 
 /** Ne modifie ni la source ni sa révision ; celle-ci appartient au repository. */
 export function applyCommand(ship: Ship, command: CommandAction): CommandResult {
@@ -53,21 +56,24 @@ export function applyCommand(ship: Ship, command: CommandAction): CommandResult 
     case "removeResource":
       return removeResource(ship, command.resourceId);
     case "setEnergyCapacity": {
-      const result = setCapacity(
-        {
-          capacity: ship.energy.capacity,
-          consumers: ship.equipment.map((e) => ({
-            id: e.id,
-            maxEnergy: e.maxEnergy,
-            allocated: e.allocatedEnergy
-          }))
-        },
-        command.capacity
-      );
+      const result = setCapacity(shipEnergyState(ship), command.capacity);
       return result.ok
-        ? { ok: true, ship: { ...ship, energy: { capacity: result.state.capacity } } }
+        ? {
+            ok: true,
+            ship: { ...ship, energy: { ...ship.energy, capacity: result.state.capacity } }
+          }
         : result;
     }
+    case "setDescription":
+    case "addStation":
+    case "updateStation":
+    case "removeStation":
+    case "allocateEnergy":
+    case "setEnergyLocked":
+    case "addCargo":
+    case "setCargoQuantity":
+    case "removeCargo":
+      return applyShipSheetAction(ship, command);
     default:
       return applyBuilder(ship, command);
   }
@@ -79,6 +85,8 @@ const id = (value: unknown): value is string =>
   typeof value === "string" && /^[\w.-]{1,64}$/.test(value);
 const finite = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
+const exact = (raw: Record<string, unknown>, keys: string[]) =>
+  Object.keys(raw).every((key) => keys.includes(key));
 const resourceFields = {
   name: (v: unknown) => typeof v === "string",
   icon: (v: unknown) => typeof v === "string",
@@ -109,6 +117,115 @@ function parseResource(raw: unknown, partial: boolean): Resource | ResourceUpdat
     result[key] = value === null ? undefined : value;
   }
   return result as Resource | ResourceUpdate;
+}
+
+function parseStation(raw: unknown): Extract<ShipSheetAction, { action: "addStation" }> | null {
+  if (!record(raw) || !exact(raw, ["id", "typeId", "name", "icon", "maxEnergy", "radius"]))
+    return null;
+  const { id: stationId, typeId, name, icon, maxEnergy, radius } = raw;
+  if (
+    !id(stationId) ||
+    !id(typeId) ||
+    typeof name !== "string" ||
+    typeof icon !== "string" ||
+    !finite(maxEnergy) ||
+    !finite(radius)
+  )
+    return null;
+  return {
+    action: "addStation",
+    station: { id: stationId, typeId, name, icon, maxEnergy, radius }
+  };
+}
+
+function parseStationUpdate(
+  equipmentId: unknown,
+  raw: unknown
+): Extract<ShipSheetAction, { action: "updateStation" }> | null {
+  if (!id(equipmentId) || !record(raw) || !exact(raw, ["name", "icon", "maxEnergy", "radius"]))
+    return null;
+  const { name, icon, maxEnergy, radius } = raw;
+  if (
+    (name !== undefined && typeof name !== "string") ||
+    (icon !== undefined && typeof icon !== "string") ||
+    (maxEnergy !== undefined && !finite(maxEnergy)) ||
+    (radius !== undefined && !finite(radius))
+  )
+    return null;
+  const update: Extract<ShipSheetAction, { action: "updateStation" }>["update"] = {};
+  if (name !== undefined) update.name = name;
+  if (icon !== undefined) update.icon = icon;
+  if (maxEnergy !== undefined) update.maxEnergy = maxEnergy;
+  if (radius !== undefined) update.radius = radius;
+  return { action: "updateStation", equipmentId, update };
+}
+
+function parseCargo(raw: unknown): Extract<ShipSheetAction, { action: "addCargo" }> | null {
+  if (
+    !record(raw) ||
+    !exact(raw, [
+      "id",
+      "itemUuid",
+      "nameSnapshot",
+      "imgSnapshot",
+      "descriptionSnapshot",
+      "quantity"
+    ])
+  )
+    return null;
+  const { id: cargoId, itemUuid, nameSnapshot, imgSnapshot, descriptionSnapshot, quantity } = raw;
+  if (
+    !id(cargoId) ||
+    typeof nameSnapshot !== "string" ||
+    !finite(quantity) ||
+    (itemUuid !== undefined && (typeof itemUuid !== "string" || itemUuid.length === 0)) ||
+    (imgSnapshot !== undefined && typeof imgSnapshot !== "string") ||
+    (descriptionSnapshot !== undefined && typeof descriptionSnapshot !== "string")
+  )
+    return null;
+  const line: Extract<ShipSheetAction, { action: "addCargo" }>["line"] = {
+    id: cargoId,
+    nameSnapshot,
+    quantity
+  };
+  if (itemUuid !== undefined) line.itemUuid = itemUuid;
+  if (imgSnapshot !== undefined) line.imgSnapshot = imgSnapshot;
+  if (descriptionSnapshot !== undefined) line.descriptionSnapshot = descriptionSnapshot;
+  return { action: "addCargo", line };
+}
+
+function parseShipSheetAction(raw: Record<string, unknown>): ShipSheetAction | null {
+  const fields = (...keys: string[]) =>
+    exact(raw, ["action", "requestId", "shipId", "revision", ...keys]);
+  const { action, description, equipmentId, amount, locked, cargoId, quantity } = raw;
+  switch (action) {
+    case "setDescription":
+      return fields("description") && typeof description === "string"
+        ? { action, description }
+        : null;
+    case "addStation":
+      return fields("station") ? parseStation(raw.station) : null;
+    case "updateStation":
+      return fields("equipmentId", "update") ? parseStationUpdate(equipmentId, raw.update) : null;
+    case "removeStation":
+      return fields("equipmentId") && id(equipmentId) ? { action, equipmentId } : null;
+    case "allocateEnergy":
+      return fields("equipmentId", "amount") && id(equipmentId) && finite(amount)
+        ? { action, equipmentId, amount }
+        : null;
+    case "setEnergyLocked":
+      return fields("locked") && typeof locked === "boolean" ? { action, locked } : null;
+    case "addCargo":
+      return fields("line") ? parseCargo(raw.line) : null;
+    case "setCargoQuantity":
+      return fields("cargoId", "quantity") && id(cargoId) && finite(quantity)
+        ? { action, cargoId, quantity }
+        : null;
+    case "removeCargo":
+      return fields("cargoId") && id(cargoId) ? { action, cargoId } : null;
+    default:
+      return null;
+  }
 }
 
 /** Reconstruit une commande minimale : aucun champ d'identité client n'est transmis. */
@@ -164,7 +281,9 @@ export function parseCommand(raw: unknown): Command | null {
       return id(raw.resourceId)
         ? { ...base, action: raw.action, resourceId: raw.resourceId }
         : null;
-    default:
-      return null;
+    default: {
+      const action = parseShipSheetAction(raw);
+      return action ? { ...base, ...action } : null;
+    }
   }
 }

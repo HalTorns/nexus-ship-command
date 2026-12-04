@@ -23,7 +23,8 @@ const temperature = (): Resource => ({
 
 describe("resources", () => {
   it("AC02 accepte -40 sans maximum et refuse -101", () => {
-    const ship = createShip("Test", () => "ship");
+    let sequence = 0;
+    const ship = createShip("Test", () => `id-${++sequence}`);
     const result = addResource(ship, temperature());
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error("Échec de création");
