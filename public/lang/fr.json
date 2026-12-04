@@ -14,27 +14,10 @@
       "KeepCrew": "Copier l'équipage",
       "KeepCargo": "Copier la cargaison",
       "Capacity": "Capacité du réacteur",
-      "Resources": "Ressources",
-      "AddResource": "Ajouter",
-      "BlankResource": "Ressource vierge",
-      "NewResource": "Nouvelle ressource",
       "Refused": "Modification refusée",
-      "NotANumber": "Valeur numérique invalide",
-      "Up": "Monter",
-      "Down": "Descendre",
       "GMOnly": "Réservé au MJ",
       "OpenBuilder": "Constructeur de vaisseaux",
       "ConfirmDelete": "Confirmer la suppression"
-    },
-    "Resource": {
-      "Name": "Nom",
-      "Icon": "Icône",
-      "Value": "Valeur",
-      "Unit": "Unité",
-      "Min": "Min",
-      "Max": "Max",
-      "Precision": "Décimales",
-      "Summary": "Résumé"
     },
     "ResourceTemplate": {
       "hull": "Intégrité de coque",

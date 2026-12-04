@@ -48,6 +48,9 @@ Parcours : bouton « Ship Management » → liste (choisir ou créer) → la fen
   max, rayon).
 - En bas : « Déployer dans la scène courante ».
 
+L'Inventaire remplace le volet Ressources dans la fiche et les données existantes restent stockées dans `Ship.resources`
+sans migration, avec leurs commandes disponibles pour l'API et les futures actions de terminal.
+
 ## 5. Lots
 
 | Lot | Contenu |

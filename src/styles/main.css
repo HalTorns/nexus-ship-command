@@ -60,8 +60,7 @@
 }
 
 .nsc .nsc-mono,
-.nsc h3,
-.nsc .nsc-resources th {
+.nsc h3 {
   font:
     0.75rem ui-monospace,
     monospace;
@@ -396,24 +395,6 @@
 .nsc .nsc-station-row {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr) minmax(4.5rem, 20%) minmax(4.5rem, 19%) auto;
-}
-
-.nsc .nsc-resource-table {
-  overflow-x: auto;
-}
-
-.nsc .nsc-resources input {
-  width: 100%;
-  min-width: 4rem;
-}
-
-.nsc .nsc-resources input[type="checkbox"] {
-  width: auto;
-  min-width: 0;
-}
-
-.nsc .nsc-row-actions {
-  white-space: nowrap;
 }
 
 .nsc .nsc-add select {

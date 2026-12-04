@@ -146,51 +146,6 @@
           <i class="fa-solid fa-plus" aria-hidden="true"></i>
         </button>
       </div>
-
-      <details class="nsc-card nsc-panel" data-disclosure="resources" {{#if panels.resources}}open{{/if}}>
-        <summary class="nsc-mono"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i> {{localize "NSC.Manager.Resources"}}</summary>
-        <div class="nsc-panel__content">
-          <div class="nsc-resource-table">
-            <table class="nsc-resources">
-              <thead>
-                <tr>
-                  <th></th><th>{{localize "NSC.Resource.Name"}}</th><th>{{localize "NSC.Resource.Icon"}}</th>
-                  <th>{{localize "NSC.Resource.Value"}}</th><th>{{localize "NSC.Resource.Unit"}}</th>
-                  <th>{{localize "NSC.Resource.Min"}}</th><th>{{localize "NSC.Resource.Max"}}</th>
-                  <th>{{localize "NSC.Resource.Precision"}}</th><th>{{localize "NSC.Resource.Summary"}}</th><th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {{#each ship.resources}}
-                  <tr data-resource-id="{{id}}">
-                    <td><i class="{{icon}}"></i></td>
-                    <td><input aria-label="{{localize "NSC.Resource.Name"}}" data-field="resName" value="{{name}}"></td>
-                    <td><input aria-label="{{localize "NSC.Resource.Icon"}}" data-field="icon" value="{{icon}}"></td>
-                    <td><input type="number" step="any" aria-label="{{localize "NSC.Resource.Value"}}" data-field="value" value="{{value}}"></td>
-                    <td><input aria-label="{{localize "NSC.Resource.Unit"}}" data-field="unit" value="{{unit}}" size="4"></td>
-                    <td><input type="number" step="any" aria-label="{{localize "NSC.Resource.Min"}}" data-field="min" value="{{min}}" placeholder="—"></td>
-                    <td><input type="number" step="any" aria-label="{{localize "NSC.Resource.Max"}}" data-field="max" value="{{max}}" placeholder="—"></td>
-                    <td><input type="number" min="0" max="6" step="1" aria-label="{{localize "NSC.Resource.Precision"}}" data-field="precision" value="{{precision}}"></td>
-                    <td><input type="checkbox" aria-label="{{localize "NSC.Resource.Summary"}}" data-field="showInSummary" {{checked showInSummary}}></td>
-                    <td class="nsc-row-actions">
-                      <button type="button" data-action="moveResource" data-delta="-1" aria-label="{{localize "NSC.Manager.Up"}}"><i class="fa-solid fa-arrow-up"></i></button>
-                      <button type="button" data-action="moveResource" data-delta="1" aria-label="{{localize "NSC.Manager.Down"}}"><i class="fa-solid fa-arrow-down"></i></button>
-                      <button type="button" data-action="removeResource" aria-label="{{localize "NSC.Manager.Delete"}}"><i class="fa-solid fa-xmark"></i></button>
-                    </td>
-                  </tr>
-                {{/each}}
-              </tbody>
-            </table>
-          </div>
-          <div class="nsc-add">
-            <select name="template" aria-label="{{localize "NSC.Manager.AddResource"}}">
-              <option value="">{{localize "NSC.Manager.BlankResource"}}</option>
-              {{#each templates}}<option value="{{id}}">{{label}}</option>{{/each}}
-            </select>
-            <button type="button" data-action="addResource"><i class="fa-solid fa-plus"></i> {{localize "NSC.Manager.AddResource"}}</button>
-          </div>
-        </div>
-      </details>
     </div>
   </div>
 

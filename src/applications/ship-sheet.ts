@@ -1,11 +1,9 @@
 import {
   DEFAULT_STATION_RADIUS,
   freeEnergy,
-  RESOURCE_TEMPLATES,
   shipEnergyState,
   STATION_CATALOG,
   stationIconPath,
-  type Resource,
   type Ship
 } from "../domain";
 import type { CommandAction } from "../domain/commands";
@@ -16,16 +14,6 @@ import { confirmRemoval, esc, loc, newId, notifyError } from "./sheet-controls";
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const sheetFields = "input[data-field], textarea[data-field], select[name]";
 
-/** Valeurs de départ des modèles suggérés ; rien n'est obligatoire (spec §10.1). */
-const TEMPLATE_DEFAULTS: Record<string, Partial<Resource>> = {
-  hull: { icon: "fa-solid fa-shield-halved", value: 100, min: 0, max: 100, unit: "%" },
-  fuel: { icon: "fa-solid fa-gas-pump", value: 100, min: 0, max: 100, unit: "u" },
-  oxygen: { icon: "fa-solid fa-lungs", value: 100, min: 0, max: 100, unit: "%" },
-  ammo: { icon: "fa-solid fa-burst", value: 0, min: 0 },
-  temperature: { icon: "fa-solid fa-temperature-half", value: 20, min: -100, unit: "°C" },
-  shields: { icon: "fa-solid fa-shield", value: 100, min: 0, max: 100, unit: "%" }
-};
-
 function plainText(html: string): string {
   const template = document.createElement("template");
   template.innerHTML = html;
@@ -35,12 +23,8 @@ function plainText(html: string): string {
 }
 
 function fieldSelector(field: HTMLElement): string {
-  const row = field.closest<HTMLElement>("[data-station-id], [data-resource-id]");
-  const scope = row?.dataset.stationId
-    ? `[data-station-id="${CSS.escape(row.dataset.stationId)}"] `
-    : row?.dataset.resourceId
-      ? `[data-resource-id="${CSS.escape(row.dataset.resourceId)}"] `
-      : "";
+  const stationId = field.closest<HTMLElement>("[data-station-id]")?.dataset.stationId;
+  const scope = stationId ? `[data-station-id="${CSS.escape(stationId)}"] ` : "";
   const key = field.dataset.field;
   return key
     ? `${scope}[data-field="${CSS.escape(key)}"]`
@@ -74,17 +58,14 @@ export class ShipSheet extends HandlebarsApplicationMixin(ApplicationV2) {
       adjustEnergy: ShipSheet.#onAdjustEnergy,
       toggleLock: ShipSheet.#onToggleLock,
       addStation: ShipSheet.#onAddStation,
-      removeStation: ShipSheet.#onRemoveStation,
-      addResource: ShipSheet.#onAddResource,
-      moveResource: ShipSheet.#onMoveResource,
-      removeResource: ShipSheet.#onRemoveResource
+      removeStation: ShipSheet.#onRemoveStation
     }
   };
 
   static override PARTS = {
     main: {
       template: "modules/nexus-ship-command/templates/ship-sheet.hbs",
-      scrollable: [".nsc-sheet__panels", ".nsc-resource-table"]
+      scrollable: [".nsc-sheet__panels"]
     }
   };
 
@@ -122,8 +103,7 @@ export class ShipSheet extends HandlebarsApplicationMixin(ApplicationV2) {
         description: details.get("description") ?? true,
         cargo: details.get("cargo") ?? true,
         energy: details.get("energy") ?? true,
-        stations: details.get("stations") ?? false,
-        resources: details.get("resources") ?? false
+        stations: details.get("stations") ?? false
       },
       cargo: ship.cargo.map((line) => ({
         ...line,
@@ -142,7 +122,6 @@ export class ShipSheet extends HandlebarsApplicationMixin(ApplicationV2) {
       availableStations: STATION_CATALOG.filter(
         ({ id }) => !stations.some(({ typeId }) => typeId === id)
       ),
-      templates: RESOURCE_TEMPLATES.map((t) => ({ id: t.id, label: loc(t.labelKey) })),
       lockHint: loc(ship.energy.locked ? "NSC.Sheet.Locked" : "NSC.Sheet.Unlocked")
     } as never;
   }
@@ -265,23 +244,6 @@ export class ShipSheet extends HandlebarsApplicationMixin(ApplicationV2) {
           update: { [field]: el.valueAsNumber }
         });
     }
-    const resourceId = el.closest<HTMLElement>("[data-resource-id]")?.dataset.resourceId;
-    if (el instanceof HTMLInputElement && field && resourceId)
-      return this.#updateResource(el, field, resourceId);
-  }
-
-  #updateResource(el: HTMLInputElement, field: string, resourceId: string) {
-    const raw = el.type === "checkbox" ? el.checked : el.value;
-    if (field === "resName")
-      return this.run({ action: "renameResource", resourceId, name: String(raw) });
-    const numeric = ["value", "min", "max", "precision"].includes(field);
-    // Une borne vide est transmise par null.
-    const value = numeric ? (raw === "" ? null : Number(raw)) : raw;
-    if (numeric && value !== null && !Number.isFinite(value)) {
-      ui.notifications?.error(loc("NSC.Manager.NotANumber"));
-      return this.#refresh();
-    }
-    return this.run({ action: "updateResource", resourceId, update: { [field]: value } });
   }
 
   async #onDrop(event: DragEvent) {
@@ -433,36 +395,5 @@ export class ShipSheet extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!equipmentId || !confirmRemoval(target, loc("NSC.Manager.ConfirmDelete"))) return;
     target.disabled = true;
     await this.run({ action: "removeStation", equipmentId });
-  }
-
-  static async #onAddResource(this: ShipSheet) {
-    const select = this.element.querySelector<HTMLSelectElement>("select[name=template]");
-    const template = select?.value ?? "";
-    const preset = TEMPLATE_DEFAULTS[template];
-    const resource: Resource = {
-      id: newId(),
-      name: preset ? loc(`NSC.ResourceTemplate.${template}`) : loc("NSC.Manager.NewResource"),
-      icon: "fa-solid fa-circle",
-      value: 0,
-      precision: 0,
-      showInSummary: true,
-      ...preset
-    };
-    await this.run({ action: "addResource", resource });
-  }
-
-  static async #onMoveResource(this: ShipSheet, _e: PointerEvent, target: HTMLElement) {
-    const ship = this.ship;
-    const resourceId = target.closest<HTMLElement>("[data-resource-id]")?.dataset.resourceId;
-    if (!ship || !resourceId) return;
-    const index = ship.resources.findIndex((r) => r.id === resourceId);
-    const toIndex = index + Number(target.dataset.delta);
-    if (index < 0 || toIndex < 0 || toIndex >= ship.resources.length) return;
-    await this.run({ action: "moveResource", resourceId, toIndex });
-  }
-
-  static async #onRemoveResource(this: ShipSheet, _e: PointerEvent, target: HTMLElement) {
-    const resourceId = target.closest<HTMLElement>("[data-resource-id]")?.dataset.resourceId;
-    if (resourceId) await this.run({ action: "removeResource", resourceId });
   }
 }
