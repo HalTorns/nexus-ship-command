@@ -84,3 +84,8 @@ Une entrée par round : date, lot, relecteur (Codex `gpt-6.2-sol` medium ou Clau
 - Round 1 (Claude) : domaine v3 et commandes joueur relus, rien de bloquant.
 - Round 2 (Codex) : REVISE, 6 points. Corrigés : ownership réduit à `default` (bloquant), fusion de cargaison seulement si données équivalentes, `itemData` sur dépôt MJ, position du bouton par utilisateur. Acceptés et documentés (Limites connues) : interruption du client MJ entre deux écritures, second MJ sans création/suppression.
 - Recette Playwright verte (MJ + Joueur1), 183 tests.
+
+## Lot S — retours HalTorns (4 décembre 2026)
+
+- Code : Claude (reprise du brouillon Codex). Relecture : Codex, REVISE 2 points. Corrigé : volet Cargaison synchronisé sur l’événement `toggle` (ouverture native par Ctrl+F). Accepté : au-delà d’environ 20 unités d’énergie max, les cases deviennent très fines.
+- Preuves vertes (183 tests), recette Playwright verte.

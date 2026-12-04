@@ -42,7 +42,7 @@ export function mountFloatingButton(openConsole: () => void) {
     stored && stored.left >= 0 && stored.top >= 0
       ? stored
       : hotbar
-        ? { left: hotbar.right + 16, top: hotbar.bottom - 48 }
+        ? { left: hotbar.right + 16, top: hotbar.bottom - button.offsetHeight }
         : { left: 16, top: 16 };
 
   const place = ({ left, top }: Position) => {

@@ -221,13 +221,22 @@ button.nsc-fab:focus-visible {
 .nsc .nsc-console__energy {
   display: flex;
   flex-direction: column;
+  align-self: start;
   gap: 0.5rem;
-  max-height: 26rem;
+  max-height: clamp(26rem, calc(100dvh - 16rem), 38rem);
 }
 
 .nsc .nsc-console__energy > .nsc-rows {
   min-height: 0;
   overflow: auto;
+}
+
+.nsc .nsc-console__energy > .nsc-rows > * {
+  flex-shrink: 0;
+}
+
+.nsc .nsc-console__energy .nsc-add {
+  margin-bottom: 0.35rem;
 }
 
 .nsc .nsc-energy-reserve h3 {
@@ -271,11 +280,12 @@ button.nsc-fab:focus-visible {
 }
 
 .nsc .nsc-station-row:has([data-field="stationName"]) {
-  grid-template-columns: 2rem minmax(0, 1fr) minmax(5.5rem, 25%) auto;
+  grid-template-columns: 2rem minmax(0, 1fr) 5rem auto;
 }
 
-.nsc .nsc-station-row:has([data-field="stationName"]) .nsc-energy-allocation {
-  grid-column: 2 / -1;
+.nsc .nsc-station-row label:has([data-field="maxEnergy"]) {
+  font-size: 0.65rem;
+  letter-spacing: 0.025em;
 }
 
 .nsc .nsc-energy-name,
@@ -292,10 +302,19 @@ button.nsc-fab:focus-visible {
 }
 
 .nsc .nsc-energy-meter {
-  --nsc-energy-segment: linear-gradient(90deg, currentColor 88%, transparent 88%);
+  --nsc-energy-edge: color-mix(in srgb, var(--nsc-primary) 55%, transparent);
   height: 0.85rem;
-  color: var(--nsc-inactive);
-  background: var(--nsc-energy-segment) 0 0 / var(--nsc-energy-unit) 100% repeat-x;
+  background: linear-gradient(
+      90deg,
+      var(--nsc-energy-edge) 1px,
+      var(--nsc-inactive) 1px calc(88% - 1px),
+      var(--nsc-energy-edge) calc(88% - 1px)
+    )
+    0 0 / var(--nsc-energy-unit) 100% repeat-x;
+  box-shadow:
+    inset 0 1px var(--nsc-energy-edge),
+    inset 0 -1px var(--nsc-energy-edge);
+  mask: linear-gradient(90deg, #000 88%, transparent 88%) 0 0 / var(--nsc-energy-unit) 100% repeat-x;
 }
 
 .nsc .nsc-energy-meter::before {
@@ -303,14 +322,31 @@ button.nsc-fab:focus-visible {
   display: block;
   width: 100%;
   height: 100%;
-  color: var(--nsc-accent);
-  background: var(--nsc-energy-segment) 0 0 / var(--nsc-energy-unit) 100% repeat-x;
+  background: var(--nsc-accent);
   clip-path: inset(0 calc(100% - var(--nsc-energy-filled)) 0 0);
 }
 
 .nsc .nsc-add select {
   min-width: 0;
   flex: 1;
+}
+
+.nsc .nsc-cargo-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--nsc-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nsc .nsc-console__cargo[open] > .nsc-cargo-heading i {
+  transform: rotate(90deg);
+}
+
+.nsc .nsc-cargo-count {
+  margin-inline-start: auto;
+  color: var(--nsc-muted);
 }
 
 .nsc .nsc-dropzone {
@@ -362,15 +398,15 @@ button.nsc-fab {
   z-index: 35;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 64px;
+  height: 64px;
   min-height: 0;
   padding: 0;
   border: none;
   border-radius: 0;
   background: transparent;
   color: var(--nsc-accent);
-  font-size: 1.25rem;
+  font-size: 1.9rem;
   filter: drop-shadow(0 3px 4px #0008);
   isolation: isolate;
   touch-action: none;

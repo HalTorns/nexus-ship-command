@@ -1,5 +1,6 @@
 import {
   freeEnergy,
+  MODULE_ID,
   shipEnergyState,
   STATION_CATALOG,
   stationIconPath,
@@ -12,6 +13,23 @@ import type { CommandService } from "../services/command-service";
 import { confirmRemoval, loc, newId, notifyError } from "./sheet-controls";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
+const CARGO_EXPANDED_SETTING = "cargoExpanded";
+
+declare global {
+  interface SettingConfig {
+    "nexus-ship-command.cargoExpanded": Partial<Record<string, boolean>>;
+  }
+}
+
+export function registerCargoExpanded() {
+  game.settings?.register(MODULE_ID, CARGO_EXPANDED_SETTING, {
+    scope: "client",
+    config: false,
+    type: Object,
+    default: {}
+  });
+}
+
 type Intent = CommandAction | ((ship: Ship) => CommandAction | undefined);
 const targetId = (target: HTMLElement, key: "cargo" | "station") =>
   target.closest<HTMLElement>(`[data-${key}-id]`)?.getAttribute(`data-${key}-id`) ?? undefined;
@@ -60,8 +78,9 @@ async function transferQuantity(item: Item.Implementation) {
 export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
   #activeId: string | undefined;
   #editing = false;
+  #cargoExpanded = false;
   #unsubscribe: (() => void) | null = null;
-  #pending: Promise<void> = Promise.resolve();
+  #pending = Promise.resolve(false);
   #deferredField: HTMLInputElement | HTMLSelectElement | null = null;
   #pointerHeld = false;
   #pointerListeners: AbortController | null = null;
@@ -70,14 +89,21 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     readonly repository: ShipRepository,
     readonly commands: CommandService
   ) {
-    super({});
+    super({
+      position: {
+        width: Math.min(1000, window.innerWidth - 40),
+        height: Math.min(920, window.innerHeight - 40)
+      }
+    });
+    const userId = game.user?.id;
+    if (userId)
+      this.#cargoExpanded = game.settings?.get(MODULE_ID, CARGO_EXPANDED_SETTING)[userId] ?? false;
   }
 
   static override DEFAULT_OPTIONS = {
     id: "nsc-ship-console",
     classes: ["nsc", "nsc-ship-console"],
     window: { title: "Console du vaisseau", icon: "fa-solid fa-shuttle-space", resizable: true },
-    position: { width: 1000, height: 700 },
     actions: {
       selectShip: ShipConsole.#onSelectShip,
       toggleEdit: ShipConsole.#onToggleEdit,
@@ -135,6 +161,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       ship,
       free,
+      cargoExpanded: this.#cargoExpanded,
       lockHint: loc(ship.energy.locked ? "NSC.Console.Locked" : "NSC.Console.Unlocked"),
       stations: ship.equipment.map((station) => ({
         ...station,
@@ -217,14 +244,33 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.querySelectorAll<HTMLInputElement>("input[data-field]").forEach((input) => {
       input.addEventListener("change", () => this.#onField(input));
     });
-    const cargo = this.element.querySelector<HTMLElement>("[data-cargo-drop]");
+    const cargo = this.element.querySelector<HTMLDetailsElement>("[data-cargo-drop]");
+    if (cargo) cargo.open = this.#cargoExpanded;
     cargo?.addEventListener("dragover", (event) => event.preventDefault());
     cargo?.addEventListener("drop", (event) => void this.#onDrop(event).catch(notifyError));
+    // `toggle` couvre aussi les ouvertures natives (recherche Ctrl+F, clavier).
+    cargo?.addEventListener("toggle", () => this.#setCargoExpanded(cargo.open));
     this.element.querySelectorAll<HTMLImageElement>("[data-station-logo]").forEach((image) => {
       const hide = () => (image.hidden = true);
       image.addEventListener("error", hide, { once: true });
       if (image.complete && !image.naturalWidth) hide();
     });
+  }
+
+  #setCargoExpanded(expanded: boolean) {
+    if (this.#cargoExpanded === expanded) return;
+    this.#cargoExpanded = expanded;
+    const cargo =
+      this.rendered && this.element.querySelector<HTMLDetailsElement>("[data-cargo-drop]");
+    if (cargo) cargo.open = expanded;
+    const userId = game.user?.id;
+    const settings = game.settings;
+    if (userId && settings) {
+      const saved = settings.get(MODULE_ID, CARGO_EXPANDED_SETTING);
+      void settings
+        .set(MODULE_ID, CARGO_EXPANDED_SETTING, { ...saved, [userId]: expanded })
+        .catch(notifyError);
+    }
   }
 
   #run(intent: Intent, shipId = this.#activeId) {
@@ -233,7 +279,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
         const ship = shipId && this.repository.get(shipId);
         if (!ship) throw new Error("Vaisseau indisponible.");
         const action = typeof intent === "function" ? intent(ship) : intent;
-        if (!action) return;
+        if (!action) return false;
         const reply = await this.commands.execute({
           ...action,
           requestId: newId(),
@@ -246,10 +292,12 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
           const reason = code && game.i18n?.has(key) ? loc(key) : reply.reason;
           throw new Error(reason);
         }
+        return true;
       })
       .catch((error: unknown) => {
         notifyError(error);
         this.#refresh();
+        return false;
       });
     return this.#pending;
   }
@@ -286,32 +334,32 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     const user = game.user;
     if (!user) return;
     const actor = item.parent;
+    let intent: Intent;
     if (actor instanceof foundry.documents.Actor && actor.items.get(item.id) === item) {
       const actorUuid = actor.uuid;
       if (!actorUuid || !actor.testUserPermission(user, "OWNER"))
         throw new Error("Vous devez posséder cet acteur pour transférer son objet.");
       const quantity = await transferQuantity(item);
       if (quantity === undefined) return;
-      await this.#run(
-        {
-          action: "transferItem",
-          actorUuid,
-          itemId: item.id,
-          quantity,
-          line: cargoSnapshot(item, quantity)
-        },
-        shipId
-      );
+      intent = {
+        action: "transferItem",
+        actorUuid,
+        itemId: item.id,
+        quantity,
+        line: cargoSnapshot(item, quantity)
+      };
     } else if (user.isGM && !item.parent && !item.pack) {
-      await this.#run((ship) => {
+      intent = (ship) => {
         const existing = ship.cargo.find((line) => line.itemUuid === itemUuid && line.itemData);
         return existing
           ? { action: "setCargoQuantity", cargoId: existing.id, quantity: existing.quantity + 1 }
           : { action: "addCargo", line: { ...cargoSnapshot(item, 1), itemUuid } };
-      }, shipId);
+      };
     } else {
       throw new Error("Glissez un objet de l’inventaire d’un acteur que vous possédez.");
     }
+    if (!(await this.#run(intent, shipId)) || this.#activeId !== shipId) return;
+    this.#setCargoExpanded(true);
   }
 
   static async #onSelectShip(this: ShipConsole, _event: PointerEvent, target: HTMLElement) {

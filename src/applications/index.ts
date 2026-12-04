@@ -1,2 +1,2 @@
 ﻿// Fenêtres ApplicationV2 + HandlebarsApplicationMixin du module.
-export { ShipConsole } from "./ship-console";
+export { registerCargoExpanded, ShipConsole } from "./ship-console";

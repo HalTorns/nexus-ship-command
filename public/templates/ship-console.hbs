@@ -103,21 +103,21 @@
                   </button>
                 {{else}}
                   <span class="nsc-energy-name">{{name}}</span>
-                {{/if}}
-                {{#if maxEnergy}}
-                  <div class="nsc-energy-allocation">
-                    <button type="button" class="nsc-icon-button" data-action="adjustEnergy" data-delta="-1"
-                      {{#unless canDecrease}}disabled{{/unless}} aria-label="Diminuer l’énergie">
-                      <i class="fa-solid fa-minus" aria-hidden="true"></i>
-                    </button>
-                    <div class="nsc-energy-meter" role="meter" aria-label="{{name}}" aria-valuemin="0"
-                      aria-valuenow="{{allocatedEnergy}}" aria-valuemax="{{maxEnergy}}"
-                      style="--nsc-energy-unit: {{unit}}%; --nsc-energy-filled: {{filled}}%;"></div>
-                    <button type="button" class="nsc-icon-button" data-action="adjustEnergy" data-delta="1"
-                      {{#unless canIncrease}}disabled{{/unless}} aria-label="Augmenter l’énergie">
-                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    </button>
-                  </div>
+                  {{#if maxEnergy}}
+                    <div class="nsc-energy-allocation">
+                      <button type="button" class="nsc-icon-button" data-action="adjustEnergy" data-delta="-1"
+                        {{#unless canDecrease}}disabled{{/unless}} aria-label="Diminuer l’énergie">
+                        <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                      </button>
+                      <div class="nsc-energy-meter" role="meter" aria-label="{{name}}" aria-valuemin="0"
+                        aria-valuenow="{{allocatedEnergy}}" aria-valuemax="{{maxEnergy}}"
+                        style="--nsc-energy-unit: {{unit}}%; --nsc-energy-filled: {{filled}}%;"></div>
+                      <button type="button" class="nsc-icon-button" data-action="adjustEnergy" data-delta="1"
+                        {{#unless canIncrease}}disabled{{/unless}} aria-label="Augmenter l’énergie">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  {{/if}}
                 {{/if}}
               </div>
             {{else}}
@@ -138,8 +138,12 @@
         </section>
       </div>
 
-      <section class="nsc-card nsc-console__cargo" data-cargo-drop aria-label="Cargaison">
-        <h3>Cargaison</h3>
+      <details class="nsc-card nsc-console__cargo" data-cargo-drop {{#if cargoExpanded}}open{{/if}}>
+        <summary class="nsc-cargo-heading nsc-mono">
+          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+          Cargaison
+          <span class="nsc-cargo-count">{{cargo.length}}</span>
+        </summary>
         <div class="nsc-dropzone nsc-mono">
           <i class="fa-solid fa-box-open" aria-hidden="true"></i> Glissez un objet ici
         </div>
@@ -176,7 +180,7 @@
             </div>
           {{/each}}
         </div>
-      </section>
+      </details>
     </div>
   {{else}}
     <p class="nsc-console__empty nsc-mono">{{#if isGM}}Aucun vaisseau{{else}}Indisponible{{/if}}</p>

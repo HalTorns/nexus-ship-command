@@ -1,5 +1,5 @@
 ﻿import "./styles/main.css";
-import { ShipConsole } from "./applications";
+import { registerCargoExpanded, ShipConsole } from "./applications";
 import { mountFloatingButton, registerButtonPosition } from "./applications/floating-button";
 import { notifyError } from "./applications/sheet-controls";
 import { MODULE_ID } from "./domain";
@@ -26,6 +26,7 @@ function openShipConsole() {
 }
 
 Hooks.once("init", registerButtonPosition);
+Hooks.once("init", registerCargoExpanded);
 
 Hooks.once("ready", async () => {
   await shipRepository.migrate();

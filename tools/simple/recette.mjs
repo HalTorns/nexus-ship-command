@@ -151,6 +151,12 @@ async function waitForRations(player, inventory, cargo) {
 }
 
 async function transferRations(player) {
+  const cargo = consoleOf(player).locator("[data-cargo-drop]");
+  if ((await cargo.getAttribute("open")) === null)
+    await cargo.locator(".nsc-cargo-heading").click();
+  const drop = cargo.locator(".nsc-dropzone");
+  await drop.scrollIntoViewIfNeeded();
+
   await player.evaluate(async () => {
     const sheet = game.user.character.sheet;
     await sheet.render({ force: true, position: { left: 8, top: 72, width: 650, height: 740 } });
@@ -160,8 +166,9 @@ async function transferRations(player) {
   await toggle.waitFor();
   if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
   const item = inventory.locator(".nexus-inventory__row").filter({ hasText: ITEM });
-  const drop = consoleOf(player).locator(".nsc-dropzone");
-  await item.dragTo(drop, { targetPosition: { x: 820, y: 16 } });
+  const dropBox = await drop.boundingBox();
+  assert.ok(dropBox);
+  await item.dragTo(drop, { targetPosition: { x: dropBox.width - 24, y: dropBox.height / 2 } });
   const quantity = player.locator('input[name="quantity"]');
   await quantity.waitFor();
   assert.equal(await quantity.inputValue(), "3");
@@ -178,9 +185,10 @@ async function testButtonPosition(player) {
   await consoleOf(player).waitFor({ state: "hidden" });
   const before = await fab(player).boundingBox();
   assert.ok(before);
-  await player.mouse.move(before.x + 24, before.y + 24);
+  const center = { x: before.x + before.width / 2, y: before.y + before.height / 2 };
+  await player.mouse.move(center.x, center.y);
   await player.mouse.down();
-  await player.mouse.move(before.x + 144, before.y + 84, { steps: 10 });
+  await player.mouse.move(center.x + 120, center.y + 60, { steps: 10 });
   await player.mouse.up();
   assert.equal(await consoleOf(player).isVisible(), false);
   const after = await fab(player).boundingBox();
@@ -211,6 +219,9 @@ try {
   await fab(player).click();
   await unavailable(player);
   await createShip(gm);
+  await consoleOf(gm).locator('[data-field="stationName"]').first().waitFor();
+  assert.equal(await action(gm, "adjustEnergy").count(), 0);
+  await action(gm, "addStation").scrollIntoViewIfNeeded();
   await capture(gm, "console-mj-edition.png");
 
   await player.reload();
@@ -232,9 +243,16 @@ try {
   const buttonPosition = await testButtonPosition(player);
   await fab(player).click();
   await action(player, "selectShip").filter({ hasText: SHIP }).waitFor();
+  await consoleOf(player).locator("[data-cargo-drop][open] .nsc-dropzone").waitFor();
   await consoleOf(gm).getByRole("switch", { name: "Visible par les joueurs" }).uncheck();
   await unavailable(player);
   await capture(player, "console-indisponible.png");
+  await action(gm, "toggleEdit").click();
+  await action(gm, "adjustEnergy").first().waitFor();
+  await consoleOf(gm)
+    .locator(".nsc-console__energy > .nsc-rows")
+    .evaluate((el) => (el.scrollTop = 0));
+  await capture(gm, "console-mj.png");
   result = { ok: true, shields: 2, inventory: 2, cargo: 1, buttonPosition };
 } catch (error) {
   result = { ok: false, error: error.message };
