@@ -1,132 +1,450 @@
-/* Tout le style du module vit sous .nsc pour ne rien fuir vers Foundry ou le système. */
+/* Charte Nexus locale aux fenêtres du module. */
 .nsc {
-  --nsc-bg: #1b222b; /* ardoise */
-  --nsc-bg-raised: #252e39;
-  --nsc-border: #3a4655;
-  --nsc-text: #d8e1ea;
-  --nsc-text-muted: #8a98a8;
-  --nsc-accent: #3fd0d4; /* cyan */
-  --nsc-accent-alt: #2aa198; /* teal */
-  --nsc-warning: #f0a830; /* ambre */
-  --nsc-danger: #e0484f; /* rouge */
-  --nsc-radius: 4px;
+  --nsc-bg: #0b131e;
+  --nsc-surface: #111923;
+  --nsc-panel: #1d2c3a;
+  --nsc-interactive: #233442;
+  --nsc-border: #304251;
+  --nsc-primary: #8ac4d5;
+  --nsc-accent: #7fc5d4;
+  --nsc-text: #e2eef5;
+  --nsc-muted: #91a5b7;
+  --nsc-inactive: #293848;
+  --nsc-warning: #f0a06a;
+  --nsc-danger: #ff5e76;
+  --nsc-success: #66e4b7;
+  --nsc-cut: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
 
   background: var(--nsc-bg);
   color: var(--nsc-text);
 }
 
-.nsc.nsc-ship-manager .window-content {
-  background: var(--nsc-bg);
+.nsc .window-header,
+.nsc .window-content {
   color: var(--nsc-text);
+  background: var(--nsc-bg);
+  border-color: var(--nsc-border);
 }
-.nsc .nsc-manager {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 0.75rem;
-  height: 100%;
+
+.nsc .window-content {
+  min-height: 0;
+  overflow: auto;
+  padding: 0.75rem;
+  container-type: inline-size;
 }
-.nsc .nsc-manager__list {
+
+.nsc .window-content :is(input:not([type="checkbox"]), select, textarea, button) {
+  color: var(--nsc-text);
+  border: 1px solid var(--nsc-border);
+  background: var(--nsc-surface);
+  border-radius: 0;
+}
+
+.nsc .window-content :is(button, select) {
+  background: var(--nsc-interactive);
+}
+
+.nsc .window-content button:not(:disabled):hover {
+  border-color: var(--nsc-accent);
+  color: var(--nsc-primary);
+}
+
+.nsc .window-content button:disabled {
+  color: var(--nsc-muted);
+  background: var(--nsc-inactive);
+}
+
+.nsc :is(button, input, select, summary):focus-visible,
+button.nsc-fab:focus-visible {
+  outline: 2px solid var(--nsc-accent);
+  outline-offset: -2px;
+}
+
+.nsc .nsc-mono,
+.nsc h3 {
+  font:
+    0.75rem ui-monospace,
+    monospace;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.nsc .window-content .nsc-icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 1.8rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  min-height: 0;
+  padding: 0;
+  color: var(--nsc-primary);
+}
+
+.nsc .window-content button.nsc-danger,
+.nsc .window-content button.nsc-danger:not(:disabled):hover {
+  border-color: var(--nsc-danger);
+  color: var(--nsc-danger);
+}
+
+.nsc .nsc-card {
+  background: var(--nsc-panel);
+  border-inline-start: 2px solid var(--nsc-accent);
+  clip-path: var(--nsc-cut);
+}
+
+.nsc .nsc-list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  background: var(--nsc-surface);
+  border-inline-start: 2px solid var(--nsc-accent);
+  padding: 0.3rem 0.4rem;
+}
+
+.nsc .nsc-console,
+.nsc .nsc-console__body,
+.nsc .nsc-rows {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  border-right: 1px solid var(--nsc-border);
-  padding-right: 0.5rem;
+  min-width: 0;
 }
-.nsc .nsc-manager__list ul {
+
+.nsc .nsc-console {
   flex: 1;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-y: auto;
+  min-height: 0;
+  gap: 0.75rem;
 }
-.nsc .nsc-manager__list li button {
-  width: 100%;
-  text-align: left;
-}
-.nsc .nsc-manager__list button.active {
-  border-color: var(--nsc-accent);
-  color: var(--nsc-accent);
-}
-.nsc .nsc-manager__detail {
-  overflow-y: auto;
-}
-.nsc .nsc-manager__head {
+
+/* Les onglets restent visibles : seul le corps de la console défile. */
+.nsc.nsc-ship-console .window-content {
   display: flex;
-  flex-wrap: wrap;
-  align-items: end;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nsc .nsc-console__header,
+.nsc .nsc-console__tabs,
+.nsc .nsc-energy-reserve,
+.nsc .nsc-add,
+.nsc .nsc-cargo-actions,
+.nsc .nsc-visibility {
+  display: flex;
+  align-items: center;
   gap: 0.5rem;
 }
-.nsc .nsc-img {
-  width: 48px;
-  height: 48px;
-  padding: 0;
+
+.nsc .nsc-console__tabs {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding-bottom: 0.2rem;
 }
-.nsc .nsc-img img {
+
+.nsc .window-content .nsc-ship-tab {
+  flex: none;
+  min-height: 3.6rem;
+  gap: 0.6rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.3rem;
+  clip-path: var(--nsc-cut);
+}
+
+.nsc .window-content :is(.nsc-ship-tab, [data-action="toggleEdit"])[aria-pressed="true"] {
+  border-color: var(--nsc-accent);
+  color: var(--nsc-primary);
+}
+
+.nsc .nsc-console__empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: clamp(1.25rem, 5cqi, 2.75rem);
+  color: var(--nsc-muted);
+}
+
+.nsc .nsc-console__edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 0.65rem;
+  padding: 0.65rem;
+}
+
+.nsc .nsc-console__edit label:has([data-field="name"]),
+.nsc .nsc-console__edit .nsc-visibility {
+  grid-column: 1 / -1;
+}
+
+.nsc .nsc-console__edit .nsc-visibility {
+  order: 1;
+}
+
+.nsc label.nsc-field {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  color: var(--nsc-muted);
+}
+
+.nsc label.nsc-field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.nsc .nsc-console__energy,
+.nsc .nsc-console__cargo {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.65rem;
+}
+
+/* Format liste : tout le corps défile, les volets gardent leur hauteur. */
+.nsc .nsc-console__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-inline-end: 0.2rem;
+}
+
+.nsc .window-content .nsc-ship-tab .nsc-tab-image {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 5.5rem;
+  height: 3rem;
+  background: var(--nsc-surface);
+  color: var(--nsc-primary);
+  font-size: 1.4rem;
+  clip-path: var(--nsc-cut);
+}
+
+.nsc .nsc-tab-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.nsc h3 {
-  border-bottom: 1px solid var(--nsc-border);
-  color: var(--nsc-accent-alt);
-}
-.nsc .nsc-resources input {
-  width: 100%;
-  min-width: 3rem;
-}
-.nsc .nsc-row-actions {
-  white-space: nowrap;
-}
-.nsc .nsc-danger {
-  color: var(--nsc-danger);
-}
-.nsc .nsc-empty {
-  color: var(--nsc-text-muted);
-}
-.nsc .nsc-add {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  border: none;
 }
 
-/* Ship Builder */
-.nsc .nsc-builder {
+.nsc .nsc-create-cargo {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.nsc .nsc-create-cargo label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.nsc .nsc-console__energy .nsc-add {
+  margin-bottom: 0.35rem;
+}
+
+.nsc .nsc-energy-reserve h3 {
+  flex: 1;
+}
+
+.nsc .nsc-console h3 {
+  margin: 0;
+  color: var(--nsc-primary);
+  font-weight: 700;
+}
+
+.nsc .nsc-thumb,
+.nsc .nsc-station-logo {
+  width: 2rem;
+  height: 2rem;
+  object-fit: cover;
+  clip-path: var(--nsc-cut);
+}
+
+.nsc .nsc-station-logo {
+  display: grid;
+  place-items: center;
+  color: var(--nsc-accent);
+}
+
+.nsc .nsc-station-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.nsc .nsc-station-logo img:not([hidden]) + i {
+  display: none;
+}
+
+.nsc .nsc-station-row,
+.nsc .nsc-cargo-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+}
+
+.nsc .nsc-station-row:has([data-field="stationName"]) {
+  grid-template-columns: 2rem minmax(0, 1fr) 5rem auto;
+}
+
+.nsc .nsc-station-row label:has([data-field="maxEnergy"]) {
+  font-size: 0.65rem;
+  letter-spacing: 0.025em;
+}
+
+.nsc .nsc-energy-name,
+.nsc .nsc-cargo-details summary,
+.nsc .nsc-cargo-description {
+  overflow-wrap: anywhere;
+}
+
+.nsc .nsc-energy-allocation {
+  display: grid;
+  grid-template-columns: auto minmax(2.5rem, 4.5rem) auto;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.nsc .nsc-energy-meter {
+  --nsc-energy-edge: color-mix(in srgb, var(--nsc-primary) 55%, transparent);
+  height: 0.85rem;
+  background: linear-gradient(
+      90deg,
+      var(--nsc-energy-edge) 1px,
+      var(--nsc-inactive) 1px calc(88% - 1px),
+      var(--nsc-energy-edge) calc(88% - 1px)
+    )
+    0 0 / var(--nsc-energy-unit) 100% repeat-x;
+  box-shadow:
+    inset 0 1px var(--nsc-energy-edge),
+    inset 0 -1px var(--nsc-energy-edge);
+  mask: linear-gradient(90deg, #000 88%, transparent 88%) 0 0 / var(--nsc-energy-unit) 100% repeat-x;
+}
+
+.nsc .nsc-energy-meter::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--nsc-accent);
+  clip-path: inset(0 calc(100% - var(--nsc-energy-filled)) 0 0);
+}
+
+.nsc .nsc-add select {
+  min-width: 0;
+  flex: 1;
+}
+
+.nsc .nsc-cargo-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nsc .window-content .nsc-cargo-heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.2rem 0;
+  border: none;
+  background: none;
+  color: var(--nsc-primary);
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.nsc .nsc-cargo-content {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  overflow-y: auto;
 }
-.nsc .nsc-builder ul {
-  list-style: none;
-  margin: 0;
+
+.nsc .nsc-cargo-content[hidden] {
+  display: none;
+}
+
+.nsc .nsc-cargo-heading[aria-expanded="true"] > i {
+  transform: rotate(90deg);
+}
+
+.nsc .nsc-cargo-count {
+  margin-inline-start: auto;
+  color: var(--nsc-muted);
+}
+
+.nsc .nsc-dropzone {
+  margin-block: 0.45rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--nsc-accent);
+  color: var(--nsc-primary);
+  text-align: center;
+}
+
+.nsc .nsc-cargo-details summary {
+  cursor: pointer;
+}
+
+.nsc .nsc-cargo-description {
+  display: none;
+  grid-column: 2 / -1;
+  margin: 0.15rem 0 0.3rem;
+  color: var(--nsc-muted);
+  white-space: pre-wrap;
+}
+
+.nsc .nsc-cargo-details[open] ~ .nsc-cargo-description {
+  display: block;
+}
+
+.nsc .nsc-quantity {
+  min-width: 1.3rem;
+  text-align: center;
+}
+
+button.nsc-fab {
+  position: fixed;
+  /* Au-dessus de #ui-left (30), sous les fenêtres. */
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  min-height: 0;
   padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--nsc-accent);
+  font-size: 1.9rem;
+  filter: drop-shadow(0 3px 4px #0008);
+  isolation: isolate;
+  touch-action: none;
+  cursor: grab;
 }
-.nsc .nsc-builder li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.15rem 0;
+
+button.nsc-fab::before,
+button.nsc-fab::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  clip-path: var(--nsc-cut);
+  background: var(--nsc-accent);
 }
-.nsc .nsc-builder li.active > button:first-child {
-  font-weight: bold;
+
+button.nsc-fab::after {
+  inset: 1px;
+  background: var(--nsc-panel);
 }
-.nsc .nsc-builder li > input:not([type="checkbox"]) {
-  flex: 1 1 8rem;
+
+button.nsc-fab:is(:hover, :focus-visible)::after {
+  background: var(--nsc-interactive);
 }
-.nsc .nsc-builder button {
-  flex: 0 0 auto;
-  width: auto;
-}
-.nsc .nsc-builder__capture {
-  padding: 0.25rem 0.5rem;
-  border: 1px dashed currentColor;
-}
-.nsc .nsc-badge--active {
-  font-weight: bold;
-}
-.nsc .nsc-issue {
-  flex-basis: 100%;
-  margin: 0;
-  color: var(--color-level-error, #c33);
+
+button.nsc-fab:active {
+  cursor: grabbing;
 }

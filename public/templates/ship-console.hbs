@@ -1,0 +1,184 @@
+<div class="nsc-console">
+  {{#if showHeader}}
+    <header class="nsc-console__header">
+      <nav class="nsc-console__tabs" aria-label="Vaisseaux">
+        {{#each ships}}
+          <button type="button" class="nsc-ship-tab" data-action="selectShip" data-ship-id="{{id}}"
+            aria-pressed="{{#if active}}true{{else}}false{{/if}}">
+            <span class="nsc-tab-image">
+              {{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid fa-shuttle-space" aria-hidden="true"></i>{{/if}}
+            </span>
+            <span class="nsc-mono">{{name}}</span>
+            {{#if ../isGM}}
+              <i class="fa-solid {{#if visible}}fa-eye{{else}}fa-eye-slash{{/if}}"
+                role="img" aria-label="{{#if visible}}Visible{{else}}Masqué{{/if}}"></i>
+            {{/if}}
+          </button>
+        {{/each}}
+        {{#if editing}}
+          <button type="button" class="nsc-icon-button" data-action="createShip" aria-label="Créer un vaisseau">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          </button>
+        {{/if}}
+      </nav>
+      {{#if isGM}}
+        <button type="button" class="nsc-icon-button" data-action="toggleEdit" aria-label="Mode édition"
+          aria-pressed="{{#if editing}}true{{else}}false{{/if}}">
+          <i class="fa-solid fa-gear" aria-hidden="true"></i>
+        </button>
+      {{/if}}
+    </header>
+  {{/if}}
+
+  {{#if ship}}
+    <div class="nsc-console__body" data-ship-body="{{ship.id}}">
+      {{#if editing}}
+        <div class="nsc-console__edit nsc-card">
+          <label class="nsc-field nsc-mono">Nom
+            <input type="text" data-field="name" value="{{ship.name}}" required>
+          </label>
+          <label class="nsc-field nsc-mono">Capacité d’énergie
+            <input type="number" min="0" step="1" data-field="capacity" value="{{ship.energy.capacity}}" required>
+          </label>
+          <label class="nsc-visibility nsc-mono">
+            <input type="checkbox" role="switch" data-field="visible" {{#if ship.visible}}checked{{/if}}>
+            Visible par les joueurs
+          </label>
+          <button type="button" data-action="pickImage" class="nsc-icon-button"
+            aria-label="Choisir l’illustration" data-tooltip="Choisir l’illustration">
+            <i class="fa-solid fa-image" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-action="removeShip" class="nsc-icon-button"
+            aria-label="Supprimer le vaisseau" data-tooltip="Supprimer le vaisseau">
+            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+          </button>
+        </div>
+      {{/if}}
+
+      <section class="nsc-card nsc-console__energy" aria-label="Énergie">
+        <header class="nsc-energy-reserve">
+          <h3>Énergie</h3>
+          <span class="nsc-mono" data-energy-free>{{free}} / {{ship.energy.capacity}} libre</span>
+          {{#if isGM}}
+            <button type="button" class="nsc-icon-button" data-action="toggleLock"
+              aria-pressed="{{#if ship.energy.locked}}true{{else}}false{{/if}}"
+              aria-label="Verrou de la répartition d’énergie" data-tooltip="{{lockHint}}">
+              <i class="fa-solid {{#if ship.energy.locked}}fa-lock{{else}}fa-lock-open{{/if}}" aria-hidden="true"></i>
+            </button>
+          {{else}}
+            <span role="img" aria-label="{{lockHint}}" data-tooltip="{{lockHint}}">
+              <i class="fa-solid {{#if ship.energy.locked}}fa-lock{{else}}fa-lock-open{{/if}}" aria-hidden="true"></i>
+            </span>
+          {{/if}}
+        </header>
+        <div class="nsc-rows">
+          {{#each stations}}
+            <div class="nsc-list-row nsc-station-row" data-station-id="{{id}}" data-type-id="{{typeId}}">
+              <span class="nsc-station-logo" aria-hidden="true">
+                {{#if logo}}<img src="{{logo}}" alt="" data-station-logo>{{/if}}
+                <i class="{{icon}}"></i>
+              </span>
+              {{#if ../editing}}
+                <label class="nsc-field nsc-mono">Nom
+                  <input type="text" data-field="stationName" value="{{name}}" required>
+                </label>
+                <label class="nsc-field nsc-mono">Énergie max.
+                  <input type="number" min="0" step="1" data-field="maxEnergy" value="{{maxEnergy}}" required>
+                </label>
+                <button type="button" class="nsc-icon-button" data-action="removeStation" aria-label="Supprimer la fonction">
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                </button>
+              {{else}}
+                <span class="nsc-energy-name">{{name}}</span>
+                {{#if maxEnergy}}
+                  <div class="nsc-energy-allocation">
+                    <button type="button" class="nsc-icon-button" data-action="adjustEnergy" data-delta="-1"
+                      {{#unless canDecrease}}disabled{{/unless}} aria-label="Diminuer l’énergie">
+                      <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                    </button>
+                    <div class="nsc-energy-meter" role="meter" aria-label="{{name}}" aria-valuemin="0"
+                      aria-valuenow="{{allocatedEnergy}}" aria-valuemax="{{maxEnergy}}"
+                      style="--nsc-energy-unit: {{unit}}%; --nsc-energy-filled: {{filled}}%;"></div>
+                    <button type="button" class="nsc-icon-button" data-action="adjustEnergy" data-delta="1"
+                      {{#unless canIncrease}}disabled{{/unless}} aria-label="Augmenter l’énergie">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                {{/if}}
+              {{/if}}
+            </div>
+          {{else}}
+            <p class="nsc-empty">Aucune fonction</p>
+          {{/each}}
+          {{#if editing}}
+            <div class="nsc-add">
+              <select name="station" aria-label="Fonction à ajouter">
+                {{#each availableStations}}<option value="{{id}}">{{name}}</option>{{/each}}
+                <option value="custom">Fonction personnalisée</option>
+              </select>
+              <button type="button" class="nsc-icon-button" data-action="addStation" aria-label="Ajouter la fonction">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+              </button>
+            </div>
+          {{/if}}
+        </div>
+      </section>
+
+      <section class="nsc-card nsc-console__cargo" data-cargo-drop {{#if cargoExpanded}}data-open{{/if}}
+        aria-label="Cargaison">
+        <div class="nsc-cargo-bar">
+          <button type="button" class="nsc-cargo-heading nsc-mono" data-action="toggleCargo"
+            aria-expanded="{{#if cargoExpanded}}true{{else}}false{{/if}}" aria-controls="nsc-cargo-content">
+            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            Cargaison
+            <span class="nsc-cargo-count">{{cargo.length}}</span>
+          </button>
+          <button type="button" class="nsc-icon-button" data-action="createCargo"
+            aria-label="Créer un objet" data-tooltip="Créer un objet">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="nsc-cargo-content" id="nsc-cargo-content" {{#unless cargoExpanded}}hidden{{/unless}}>
+        <div class="nsc-dropzone nsc-mono">
+          <i class="fa-solid fa-box-open" aria-hidden="true"></i> Glissez un objet ici
+        </div>
+        <div class="nsc-rows">
+          {{#each cargo}}
+            <div class="nsc-list-row nsc-cargo-row" data-cargo-id="{{id}}">
+              {{#if imgSnapshot}}<img class="nsc-thumb" src="{{imgSnapshot}}" alt="">{{else}}
+                <i class="fa-solid fa-box" aria-hidden="true"></i>
+              {{/if}}
+              <details class="nsc-cargo-details" {{#if open}}open{{/if}}>
+                <summary>{{nameSnapshot}}</summary>
+              </details>
+              <div class="nsc-cargo-actions">
+                {{#if ../isGM}}
+                  <button type="button" class="nsc-icon-button" data-action="adjustCargo" data-delta="-1"
+                    {{#unless quantity}}disabled{{/unless}} aria-label="Diminuer la quantité">
+                    <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                  </button>
+                {{/if}}
+                <span class="nsc-mono nsc-quantity">{{quantity}}</span>
+                {{#if ../isGM}}
+                  <button type="button" class="nsc-icon-button" data-action="adjustCargo" data-delta="1" aria-label="Augmenter la quantité">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="nsc-icon-button" data-action="removeCargo" aria-label="Supprimer la ligne">
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                  </button>
+                {{/if}}
+                {{#if canRetrieve}}
+                  <button type="button" data-action="retrieveCargo">Récupérer</button>
+                {{/if}}
+              </div>
+              <p class="nsc-cargo-description">{{#if description}}{{description}}{{else}}Aucune description{{/if}}</p>
+            </div>
+          {{/each}}
+        </div>
+        </div>
+      </section>
+    </div>
+  {{else}}
+    <p class="nsc-console__empty nsc-mono">{{#if isGM}}Aucun vaisseau{{else}}Indisponible{{/if}}</p>
+  {{/if}}
+</div>

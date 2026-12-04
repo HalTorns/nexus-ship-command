@@ -1,7 +1,7 @@
-import { expect, it } from "vitest";
-import { createShip, SHIP_SCHEMA_VERSION, validateShip } from "../../src/domain";
+﻿import { expect, it } from "vitest";
+import { createShip, SHIP_SCHEMA_VERSION, STATION_CATALOG, validateShip } from "../../src/domain";
 
-it("crée des vaisseaux vides valides et indépendants avec une identité injectée", () => {
+it("crée des vaisseaux valides et indépendants avec une identité injectée", () => {
   let sequence = 0;
   const newId = () => `ship-${++sequence}`;
   const first = createShip("Premier", newId);
@@ -11,11 +11,24 @@ it("crée des vaisseaux vides valides et indépendants avec une identité inject
     name: "Premier",
     schemaVersion: SHIP_SCHEMA_VERSION,
     revision: 0,
-    energy: { capacity: 0 },
-    activeRepresentationId: null
+    description: "",
+    energy: { capacity: 10, locked: true },
+    visible: false
   });
   expect(validateShip(first)).toEqual([]);
+  expect(first.equipment).toHaveLength(16);
+  expect(first.equipment).toEqual(
+    STATION_CATALOG.map(({ id, name, icon, maxEnergy }) => ({
+      id: expect.any(String),
+      typeId: id,
+      name,
+      icon,
+      maxEnergy,
+      allocatedEnergy: 0
+    }))
+  );
   expect(first.id).not.toBe(second.id);
-  expect(first.resources).not.toBe(second.resources);
+  expect(first.cargo).not.toBe(second.cargo);
   expect(first.energy).not.toBe(second.energy);
+  expect(first.equipment[0]).not.toBe(second.equipment[0]);
 });

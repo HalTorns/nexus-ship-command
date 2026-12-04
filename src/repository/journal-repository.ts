@@ -5,6 +5,22 @@ type Journal = JournalEntry.Implementation;
 const rawShip = (doc: Journal): unknown => doc.getFlag(MODULE_ID as never, "ship" as never);
 export const isActiveGM = (): boolean => game.users?.activeGM?.isSelf === true;
 
+const defaultOwnership = (ship: Ship) =>
+  ship.visible ? CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER : CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE;
+
+export function ownershipUpdate(ownership: Readonly<Record<string, number>>, level: number) {
+  if (
+    Object.keys(ownership).length === 1 &&
+    Object.hasOwn(ownership, "default") &&
+    ownership.default === level
+  )
+    return undefined;
+  return { default: level };
+}
+
+const canRead = (doc: Journal): boolean =>
+  !!game.user && doc.testUserPermission(game.user, "OBSERVER");
+
 function requireAuthority(): void {
   if (!isActiveGM()) throw new Error("Écriture réservée au MJ actif");
 }
@@ -50,6 +66,7 @@ export class JournalRepository implements ShipRepository {
 
   list(): ShipSummary[] {
     return (game.journal?.contents ?? []).flatMap((doc) => {
+      if (!canRead(doc)) return [];
       const ship = this.#read(doc);
       return ship
         ? [
@@ -57,7 +74,7 @@ export class JournalRepository implements ShipRepository {
               id: ship.id,
               name: ship.name,
               img: ship.img,
-              factionLabel: ship.factionLabel,
+              visible: ship.visible,
               revision: ship.revision
             }
           ]
@@ -67,7 +84,7 @@ export class JournalRepository implements ShipRepository {
 
   get(id: string): Ship | null {
     const doc = this.#find(id);
-    return doc ? this.#read(doc) : null;
+    return doc && canRead(doc) ? this.#read(doc) : null;
   }
 
   create(ship: Ship): Promise<Ship> {
@@ -79,7 +96,7 @@ export class JournalRepository implements ShipRepository {
       if (this.#find(snapshot.id)) throw new Error("Identifiant de vaisseau déjà utilisé");
       const doc = await JournalEntry.create({
         name: snapshot.name,
-        ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
+        ownership: { default: defaultOwnership(result.ship) },
         flags: { [MODULE_ID]: { ship: result.ship } }
       } as never);
       if (!doc) throw new Error("Création du journal annulée");
@@ -105,9 +122,11 @@ export class JournalRepository implements ShipRepository {
 
   async #write(doc: Journal, ship: Ship): Promise<void> {
     requireAuthority();
+    const ownership = ownershipUpdate(doc.ownership, defaultOwnership(ship));
     const updated = await doc.update({
       name: ship.name,
-      [`flags.${MODULE_ID}.ship`]: ship
+      ...(ownership && { ownership: _replace(ownership) }),
+      [`flags.${MODULE_ID}.ship`]: _replace(ship)
     } as never);
     if (!updated) throw new Error("Écriture du journal annulée");
   }
@@ -125,11 +144,18 @@ export class JournalRepository implements ShipRepository {
 
   migrate(): Promise<void> {
     return this.#serialize(async () => {
+      if (!isActiveGM()) return;
       for (const doc of game.journal?.contents ?? []) {
+        if (!isActiveGM()) return;
         const ship = this.#read(doc);
-        if (!ship || !isActiveGM()) continue;
+        if (!ship) continue;
         const result = migrateShip(rawShip(doc));
-        if (!result.ok || result.from === SHIP_SCHEMA_VERSION) continue;
+        if (!result.ok) continue;
+        if (
+          result.from === SHIP_SCHEMA_VERSION &&
+          !ownershipUpdate(doc.ownership, defaultOwnership(ship))
+        )
+          continue;
         try {
           await this.#write(doc, ship);
         } catch (error) {

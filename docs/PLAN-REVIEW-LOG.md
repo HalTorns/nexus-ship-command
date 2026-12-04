@@ -59,3 +59,38 @@ Une entrée par round : date, lot, relecteur (Codex `gpt-6.2-sol` medium ou Clau
   - **Écartés, limites acceptées** (fenêtres de course de quelques millisecondes ou entre deux MJ simultanés) :
     - réarmer et dessiner une seconde coque avant le retour de `createRegion` ;
     - un autre MJ qui modifie une coque active pendant une activation concurrente (les modifications de Regions ne passent pas par la file des commandes).
+
+## 2026-12-04 — Refonte R1 (Codex `gpt-6.2-sol` medium : domaine, logos, interface et corrections ; Claude : cadrage, relecture, recette)
+
+- Décisions HalTorns (fil du projet) : postes à la place des salles, scène modèle et déploiement (lots R2 et R3).
+  Le catalogue est ramené à 16 postes :
+  - Réacteur = moteurs ;
+  - Communication = capteurs + communications ;
+  - Informatique = informatique + piratage ;
+  - Système électrique à la place de la batterie de secours.
+  Le logo du Lecteur du Voile est refait sans œil (cristal traversé par une onde).
+- Round Codex 1 : `REVISE`, 6 findings, tous retenus et corrigés par Codex (WO-R1-C) :
+  - saisie perdue au rafraîchissement ;
+  - migration v1 qui doit tolérer les champs inconnus ;
+  - source d'inventaire disparue non signalée ;
+  - entiers non sûrs acceptés ;
+  - champs en trop acceptés par les commandes du lot 0.1 ;
+  - cache des fiches mal vidé.
+- Round 2 (Claude, relecture du diff et recette rejouée) : `APPROVED`. Le rafraîchissement différé est vérifié par lecture
+  (l'ordre `change` → `focusout` conserve la saisie suivante).
+
+## Lot S — simplification (4 décembre 2026)
+
+- Round 1 (Claude) : domaine v3 et commandes joueur relus, rien de bloquant.
+- Round 2 (Codex) : REVISE, 6 points. Corrigés : ownership réduit à `default` (bloquant), fusion de cargaison seulement si données équivalentes, `itemData` sur dépôt MJ, position du bouton par utilisateur. Acceptés et documentés (Limites connues) : interruption du client MJ entre deux écritures, second MJ sans création/suppression.
+- Recette Playwright verte (MJ + Joueur1), 183 tests.
+
+## Lot S — retours HalTorns (4 décembre 2026)
+
+- Code : Claude (reprise du brouillon Codex). Relecture : Codex, REVISE 2 points. Corrigé : volet Cargaison synchronisé sur l’événement `toggle` (ouverture native par Ctrl+F). Accepté : au-delà d’environ 20 unités d’énergie max, les cases deviennent très fines.
+- Preuves vertes (183 tests), recette Playwright verte.
+
+## Lot S — format liste et création d’objet (4 décembre 2026)
+
+- Code : Claude. Relecture : Codex, REVISE 4 points, tous traités : image d’un objet créé limitée à un chemin Foundry relatif (pas d’URL externe), seul le corps de la console défile (onglets fixes), bouton « Créer un objet » sorti du contrôle de repli (volet en bouton `aria-expanded`), descriptions affichées en texte simple.
+- Preuves vertes (195 tests), recette Playwright verte (création d’objet MJ et Joueur1).

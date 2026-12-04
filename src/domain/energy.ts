@@ -1,4 +1,5 @@
 // Allocation énergétique (spec §10.2) : validation pure, aucune coupure automatique.
+import type { Ship } from "./ship";
 
 export interface EnergyConsumer {
   id: string;
@@ -10,6 +11,15 @@ export interface EnergyState {
   capacity: number;
   consumers: EnergyConsumer[];
 }
+
+export const shipEnergyState = (ship: Ship): EnergyState => ({
+  capacity: ship.energy.capacity,
+  consumers: ship.equipment.map(({ id, maxEnergy, allocatedEnergy }) => ({
+    id,
+    maxEnergy,
+    allocated: allocatedEnergy
+  }))
+});
 
 export type EnergyError =
   | { code: "notInteger"; field: string }
@@ -24,7 +34,7 @@ const totalAllocated = (state: EnergyState): number =>
   state.consumers.reduce((sum, c) => sum + c.allocated, 0);
 
 const checkCount = (value: number, field: string): EnergyError | null => {
-  if (!Number.isInteger(value)) return { code: "notInteger", field };
+  if (!Number.isSafeInteger(value)) return { code: "notInteger", field };
   if (value < 0) return { code: "negative", field };
   return null;
 };

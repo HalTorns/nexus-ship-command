@@ -40,6 +40,21 @@ describe("energy", () => {
     expect(allocate(ship(), "engines", 1.5)).toMatchObject({ error: { code: "notInteger" } });
   });
 
+  it("accepte le dernier entier sûr et refuse 2**53 pour chaque champ", () => {
+    const max = Number.MAX_SAFE_INTEGER;
+    const state = { capacity: max, consumers: [{ id: "engines", maxEnergy: max, allocated: 0 }] };
+    expect(allocate(state, "engines", max).ok).toBe(true);
+    expect(setCapacity(state, 2 ** 53)).toMatchObject({
+      error: { code: "notInteger", field: "capacity" }
+    });
+    expect(setMaxEnergy(state, "engines", 2 ** 53)).toMatchObject({
+      error: { code: "notInteger", field: "engines.maxEnergy" }
+    });
+    expect(allocate(state, "engines", 2 ** 53)).toMatchObject({
+      error: { code: "notInteger", field: "engines.allocated" }
+    });
+  });
+
   it("refuse au-delà du maximum de l'équipement", () => {
     expect(allocate(ship(), "sensors", 3)).toMatchObject({
       error: { code: "aboveMax", consumerId: "sensors" }

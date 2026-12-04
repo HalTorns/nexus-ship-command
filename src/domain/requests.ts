@@ -1,36 +1,4 @@
-// Intentions joueur (spec §5.2) : forme validée à la frontière de confiance, déduplication bornée.
-
-export interface AllocateIntent {
-  requestId: string;
-  action: "allocate";
-  shipId: string;
-  consumerId: string;
-  amount: number;
-  revision: number;
-  tokenId: string;
-}
-
-const isId = (v: unknown): v is string => typeof v === "string" && /^[\w.-]{1,64}$/.test(v);
-
-/** Valide une intention brute venue d'un client ; renvoie null si la forme est invalide. */
-export const parseIntent = (raw: unknown): AllocateIntent | null => {
-  if (typeof raw !== "object" || raw === null) return null;
-  const r = raw as Record<string, unknown>;
-  if (r.action !== "allocate") return null;
-  if (![r.requestId, r.shipId, r.consumerId, r.tokenId].every(isId)) return null;
-  if (!Number.isInteger(r.amount) || !Number.isInteger(r.revision)) return null;
-  return {
-    requestId: r.requestId as string,
-    action: "allocate",
-    shipId: r.shipId as string,
-    consumerId: r.consumerId as string,
-    amount: r.amount as number,
-    revision: r.revision as number,
-    tokenId: r.tokenId as string
-  };
-};
-
-/** Cache technique borné des requestId déjà traités (pas d'historique métier). */
+﻿/** Cache technique borné des requestId déjà traités (pas d'historique métier). */
 export class RequestDeduper {
   readonly #seen = new Set<string>();
   constructor(readonly limit = 500) {}

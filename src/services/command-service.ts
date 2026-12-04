@@ -1,5 +1,11 @@
-import { MODULE_ID, RequestDeduper, type Ship } from "../domain";
-import { applyCommand, parseCommand, type Command } from "../domain/commands";
+import { createShip, MODULE_ID, RequestDeduper, type Ship } from "../domain";
+import {
+  applyCommand,
+  authorizePlayerCommand,
+  parseCommand,
+  type Command
+} from "../domain/commands";
+import { prepareCargoRetrieval, prepareItemTransfer } from "../foundry/actor-items";
 import { isActiveGM } from "../repository/journal-repository";
 import type { ShipRepository } from "../repository/ship-repository";
 
@@ -18,13 +24,24 @@ export class CommandService {
   #queue: Promise<unknown> = Promise.resolve();
   readonly #deduper = new RequestDeduper();
   readonly #pending = new Map<string, { authorityId: string; finish: (reply: Reply) => void }>();
-  readonly #validators: ((ship: Ship, command: Command) => string | null)[] = [];
   #started = false;
 
   constructor(readonly repository: ShipRepository) {}
 
-  addValidator(fn: (ship: Ship, command: Command) => string | null): void {
-    this.#validators.push(fn);
+  createShip(name: string): Promise<Ship> {
+    return this.#schedule(() =>
+      this.repository.create(createShip(name, () => foundry.utils.randomID()))
+    );
+  }
+
+  deleteShip(shipId: string): Promise<void> {
+    return this.#schedule(() => this.repository.delete(shipId));
+  }
+
+  #schedule<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.#queue.then(operation);
+    this.#queue = result.catch(() => undefined);
+    return result;
   }
 
   start(): void {
@@ -118,19 +135,15 @@ export class CommandService {
   }
 
   #enqueue(raw: unknown, senderId: string): Promise<Reply> {
-    const result = this.#queue
-      .then(() => this.#handle(raw, senderId))
-      .catch((error: unknown): Reply => ({
-        requestId: record(raw) && typeof raw.requestId === "string" ? raw.requestId : "",
-        ok: false,
-        reason: error instanceof Error ? error.message : "Écriture impossible"
-      }));
-    this.#queue = result;
-    return result;
+    return this.#schedule(() => this.#handle(raw, senderId)).catch((error: unknown): Reply => ({
+      requestId: record(raw) && typeof raw.requestId === "string" ? raw.requestId : "",
+      ok: false,
+      reason: error instanceof Error ? error.message : "Écriture impossible"
+    }));
   }
 
   async #handle(raw: unknown, senderId: string): Promise<Reply> {
-    const command = parseCommand(raw);
+    let command = parseCommand(raw);
     const reply = (ok: boolean, reason: string, revision?: number): Reply => ({
       requestId:
         command?.requestId ??
@@ -140,20 +153,59 @@ export class CommandService {
       revision
     });
     if (!isActiveGM()) return reply(false, "Le MJ actif a changé");
-    if (!game.users?.get(senderId)?.isGM) return reply(false, "Commandes réservées aux MJ");
+    const sender = game.users?.get(senderId);
+    if (!sender) return reply(false, "Émetteur inconnu");
     if (!command) return reply(false, "Forme de commande invalide");
     if (!this.#deduper.claim(`${senderId}:${command.requestId}`))
       return reply(false, "Requête déjà traitée");
     const ship = this.repository.get(command.shipId);
-    if (!ship) return reply(false, "Vaisseau absent ou illisible (lecture seule)");
+    if (!ship) return reply(false, "Vaisseau indisponible");
+    if (!sender.isGM) {
+      const refusal = authorizePlayerCommand(ship, command);
+      if (refusal) return reply(false, refusal);
+    }
     if (ship.revision !== command.revision) return reply(false, "Révision périmée", ship.revision);
+    let commitActor: (() => Promise<void>) | undefined;
+    if (command.action === "transferItem") {
+      const transfer = await prepareItemTransfer(command, sender);
+      command = { ...command, line: transfer.line };
+      commitActor = transfer.commit;
+    }
     const result = applyCommand(ship, command);
     if (!result.ok) return reply(false, `Commande refusée : ${result.error.code}`);
-    for (const validate of this.#validators) {
-      const reason = validate(result.ship, command);
-      if (reason !== null) return reply(false, reason);
+    if (command.action === "retrieveCargo") {
+      const { actorUuid, cargoId, quantity } = command;
+      const line = ship.cargo.find(({ id }) => id === cargoId);
+      if (!line) return reply(false, "Objet introuvable dans la cargaison");
+      commitActor = await prepareCargoRetrieval(actorUuid, sender, line, quantity);
     }
+    if (commitActor && !Number.isSafeInteger(ship.revision + 2))
+      return reply(false, "Révision maximale atteinte");
     const saved = await this.repository.save(result.ship, command.revision);
+    if (commitActor) {
+      try {
+        await commitActor();
+      } catch (error) {
+        const restored = await this.#restoreShip(ship, saved.revision);
+        const reason =
+          error instanceof Error ? error.message : "Écriture de l’inventaire impossible";
+        return reply(
+          false,
+          restored ? reason : `${reason}. Rétablissement de la cargaison impossible`,
+          restored?.revision
+        );
+      }
+    }
     return reply(true, "Commande appliquée", saved.revision);
+  }
+
+  async #restoreShip(ship: Ship, revision: number): Promise<Ship | null> {
+    try {
+      // L’état précédent restaure aussi la ligne et ses données après une fusion ou un retrait complet.
+      return await this.repository.save(ship, revision);
+    } catch (error) {
+      console.error(`${MODULE_ID} | Rétablissement de la cargaison impossible`, error);
+      return null;
+    }
   }
 }
