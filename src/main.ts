@@ -16,17 +16,17 @@ const p0 = import.meta.env.MODE === "development" ? await import("./prototypes")
 let manager: ShipManager | null = null;
 function openShipManager() {
   if (!game.user?.isGM) {
-    ui.notifications?.warn(game.i18n?.localize("NSC.Manager.GMOnly") ?? "GM only");
+    ui.notifications?.warn(game.i18n?.localize("NSC.Manager.GMOnly") ?? "Réservé au MJ");
     return;
   }
   manager ??= new ShipManager(shipRepository, commandService, openShipBuilder);
-  void manager.render({ force: true });
+  void manager.render({ force: true }).then((app) => app.bringToFront());
 }
 
 let builder: ShipBuilder | null = null;
 function openShipBuilder(shipId?: string) {
   if (!game.user?.isGM) {
-    ui.notifications?.warn(game.i18n?.localize("NSC.Builder.GMOnly") ?? "GM only");
+    ui.notifications?.warn(game.i18n?.localize("NSC.Builder.GMOnly") ?? "Réservé au MJ");
     return;
   }
   builder ??= new ShipBuilder(shipRepository, builderGuards);

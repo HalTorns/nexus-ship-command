@@ -3,31 +3,28 @@
     "Title": "Nexus Ship Command",
     "Manager": {
       "Title": "Gestion des vaisseaux",
-      "Open": "Gestion des vaisseaux",
+      "Open": "Ship Management",
       "Search": "Rechercher un vaisseau",
       "Empty": "Aucun vaisseau",
       "Create": "Créer un vaisseau",
       "Name": "Nom",
       "Faction": "Faction",
-      "Image": "Image du vaisseau",
       "Duplicate": "Dupliquer",
       "Delete": "Supprimer",
-      "DeleteConfirm": "Supprimer le vaisseau « {name} » ? Les Actors, Items, scènes et tokens ne sont pas touchés.",
       "KeepCrew": "Copier l'équipage",
       "KeepCargo": "Copier la cargaison",
-      "Energy": "Énergie",
       "Capacity": "Capacité du réacteur",
       "Resources": "Ressources",
       "AddResource": "Ajouter",
       "BlankResource": "Ressource vierge",
       "NewResource": "Nouvelle ressource",
-      "SelectHint": "Sélectionner ou créer un vaisseau.",
       "Refused": "Modification refusée",
       "NotANumber": "Valeur numérique invalide",
       "Up": "Monter",
       "Down": "Descendre",
       "GMOnly": "Réservé au MJ",
-      "OpenBuilder": "Ship Builder"
+      "OpenBuilder": "Constructeur de vaisseaux",
+      "ConfirmDelete": "Confirmer la suppression"
     },
     "Resource": {
       "Name": "Nom",
@@ -48,9 +45,9 @@
       "shields": "Boucliers"
     },
     "Builder": {
-      "Title": "Ship Builder",
-      "Open": "Ship Builder",
-      "GMOnly": "Le Ship Builder est réservé au MJ.",
+      "Title": "Constructeur de vaisseaux",
+      "Open": "Constructeur de vaisseaux",
+      "GMOnly": "Le constructeur de vaisseaux est réservé au MJ.",
       "Ship": "Vaisseau",
       "Name": "Nom",
       "Icon": "Icône (classes Font Awesome)",
@@ -81,6 +78,40 @@
       "HintHull": "Dessinez la coque avec l'outil rectangle des Régions (cliquer-glisser).",
       "HintRoom": "Dessinez la salle : cliquer-glisser pour commencer, clic pour ajouter un point, clic droit pour retirer le dernier point, double-clic pour fermer.",
       "HintMarker": "Cliquez dans la salle pour placer l'icône."
+    },
+    "Sheet": {
+      "Title": "Fiche du vaisseau",
+      "ChooseImage": "Choisir l’image du vaisseau",
+      "Description": "Description",
+      "Inventory": "Inventaire",
+      "DropItem": "Glissez un objet ici",
+      "ItemMissing": "Impossible de retrouver l’objet déposé.",
+      "NoDescription": "Aucune description",
+      "Decrease": "Diminuer",
+      "Increase": "Augmenter",
+      "Energy": "Réserve d’énergie",
+      "FreeEnergy": "{free} / {total} libre",
+      "EnergyLock": "Verrou de la réserve d’énergie",
+      "Locked": "Verrouillé. Seul le MJ peut répartir l’énergie.",
+      "Unlocked": "Déverrouillé. Les joueurs au poste peuvent répartir l’énergie.",
+      "Stations": "Postes",
+      "MaxEnergy": "Énergie max.",
+      "Radius": "Rayon (cases)",
+      "AddStation": "Ajouter un poste",
+      "CustomStation": "Poste personnalisé",
+      "NoStations": "Aucun poste",
+      "Deploy": "Déployer dans la scène courante",
+      "Soon": "Bientôt",
+      "Errors": {
+        "aboveMax": "Le maximum du poste est inférieur à l’énergie qui lui est allouée.",
+        "overCapacity": "L’énergie allouée dépasse la capacité de la réserve.",
+        "notInteger": "Saisissez un nombre entier.",
+        "negative": "Saisissez un nombre positif ou nul.",
+        "stationRadiusInvalid": "Le rayon doit être strictement positif.",
+        "equipmentNotFound": "Ce poste n’existe plus.",
+        "cargoNotFound": "Cet objet n’est plus dans l’inventaire.",
+        "descriptionInvalid": "La description dépasse la longueur autorisée."
+      }
     }
   }
 }

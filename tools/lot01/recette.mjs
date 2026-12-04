@@ -4,6 +4,7 @@ import { login, open } from "../p0/fvtt.mjs";
 const b = await open();
 const R = {};
 const repo = "game.modules.get('nexus-ship-command')";
+const sheet = ".nsc-ship-sheet";
 let gm = await login(b, "Gamemaster");
 const shipsBy = (page) =>
   page.evaluate(() =>
@@ -31,15 +32,20 @@ for (const name of ["Alpha", "Beta"]) {
     (n) => game.journal.some((j) => j.flags["nexus-ship-command"]?.ship?.name === n),
     name
   );
+  await gm.waitForSelector(sheet);
+  await gm.click(`${sheet} .window-header [data-action=close]`);
+  await gm.waitForSelector(sheet, { state: "detached" });
 }
 // AC02 : température min -100 sans max.
-await gm.click("#nsc-ship-manager [data-action=select] >> text=Alpha");
-await gm.selectOption("#nsc-ship-manager select[name=template]", "temperature");
-await gm.click("#nsc-ship-manager [data-action=addResource]");
-await gm.waitForSelector("#nsc-ship-manager [data-resource-id]");
+const openResources = () => gm.click(`${sheet} [data-disclosure=resources] > summary`);
+await gm.click("#nsc-ship-manager [data-action=openShip] >> text=Alpha");
+await openResources();
+await gm.selectOption(`${sheet} select[name=template]`, "temperature");
+await gm.click(`${sheet} [data-action=addResource]`);
+await gm.waitForSelector(`${sheet} [data-resource-id]`);
 const setValue = async (page, v) => {
-  await page.fill("#nsc-ship-manager [data-resource-id] input[data-field=value]", String(v));
-  await page.press("#nsc-ship-manager [data-resource-id] input[data-field=value]", "Tab");
+  await page.fill(`${sheet} [data-resource-id] input[data-field=value]`, String(v));
+  await page.press(`${sheet} [data-resource-id] input[data-field=value]`, "Tab");
   await page.waitForTimeout(700);
 };
 const temp = async (page, name) =>
@@ -56,12 +62,17 @@ R.ac02_refuse = {
   )
 };
 // AC25 : dupliquer, modifier le clone.
-await gm.click("#nsc-ship-manager [data-action=duplicate]");
+await gm.click(`${sheet} .window-header [data-action=close]`);
+await gm
+  .locator("#nsc-ship-manager [data-ship-id]")
+  .filter({ hasText: "Alpha" })
+  .locator("[data-action=duplicate]")
+  .click();
 await dialogOk(gm, { name: "Alpha clone" });
 await gm.waitForFunction(() =>
   game.journal.some((j) => j.flags["nexus-ship-command"]?.ship?.name === "Alpha clone")
 );
-await gm.waitForTimeout(500);
+await openResources();
 await setValue(gm, 15);
 const ships = await shipsBy(gm);
 const alpha = ships.find((s) => s.name === "Alpha"),
@@ -74,9 +85,14 @@ R.ac25 = {
   noSpatial: clone.representations.length === 0 && clone.activeRepresentationId === null
 };
 // Suppression de Beta via confirmation.
-await gm.click("#nsc-ship-manager [data-action=select] >> text=Beta");
-await gm.click("#nsc-ship-manager [data-action=remove]");
-await gm.click("dialog[open] button[data-action=yes]");
+await gm.click(`${sheet} .window-header [data-action=close]`);
+const removeBeta = gm
+  .locator("#nsc-ship-manager [data-ship-id]")
+  .filter({ hasText: "Beta" })
+  .locator("[data-action=remove]");
+await removeBeta.click();
+await removeBeta.locator(".fa-check").waitFor();
+await removeBeta.click();
 await gm.waitForTimeout(800);
 R.delete = await gm.evaluate(() => ({
   actors: game.actors.size,

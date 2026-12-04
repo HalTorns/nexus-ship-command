@@ -1,92 +1,434 @@
-/* Tout le style du module vit sous .nsc pour ne rien fuir vers Foundry ou le système. */
+/* Charte Nexus locale aux fenêtres du module. */
 .nsc {
-  --nsc-bg: #1b222b; /* ardoise */
-  --nsc-bg-raised: #252e39;
-  --nsc-border: #3a4655;
-  --nsc-text: #d8e1ea;
-  --nsc-text-muted: #8a98a8;
-  --nsc-accent: #3fd0d4; /* cyan */
-  --nsc-accent-alt: #2aa198; /* teal */
-  --nsc-warning: #f0a830; /* ambre */
-  --nsc-danger: #e0484f; /* rouge */
-  --nsc-radius: 4px;
+  --nsc-bg: #0b131e;
+  --nsc-surface: #111923;
+  --nsc-panel: #1d2c3a;
+  --nsc-interactive: #233442;
+  --nsc-border: #304251;
+  --nsc-primary: #8ac4d5;
+  --nsc-accent: #7fc5d4;
+  --nsc-text: #e2eef5;
+  --nsc-muted: #91a5b7;
+  --nsc-inactive: #293848;
+  --nsc-warning: #f0a06a;
+  --nsc-danger: #ff5e76;
+  --nsc-success: #66e4b7;
+  --nsc-cut: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
 
   background: var(--nsc-bg);
   color: var(--nsc-text);
 }
 
-.nsc.nsc-ship-manager .window-content {
-  background: var(--nsc-bg);
+.nsc .window-header,
+.nsc .window-content {
   color: var(--nsc-text);
+  background: var(--nsc-bg);
+  border-color: var(--nsc-border);
 }
-.nsc .nsc-manager {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 0.75rem;
-  height: 100%;
+
+.nsc .window-content {
+  min-height: 0;
+  overflow: auto;
+  padding: 0.75rem;
+  container-type: inline-size;
 }
-.nsc .nsc-manager__list {
+
+.nsc .window-content :is(input:not([type="checkbox"]), select, textarea, button) {
+  color: var(--nsc-text);
+  border: 1px solid var(--nsc-border);
+  background: var(--nsc-surface);
+  border-radius: 0;
+}
+
+.nsc .window-content :is(button, select) {
+  background: var(--nsc-interactive);
+}
+
+.nsc .window-content button:not(:disabled):hover {
+  border-color: var(--nsc-accent);
+  color: var(--nsc-primary);
+}
+
+.nsc .window-content button:disabled {
+  color: var(--nsc-muted);
+  background: var(--nsc-inactive);
+}
+
+.nsc :is(button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--nsc-accent);
+  outline-offset: -2px;
+}
+
+.nsc .nsc-mono,
+.nsc h3,
+.nsc .nsc-resources th {
+  font:
+    0.75rem ui-monospace,
+    monospace;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.nsc .window-content .nsc-icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 1.8rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  min-height: 0;
+  padding: 0;
+  color: var(--nsc-primary);
+}
+
+.nsc .window-content .nsc-primary:not(:disabled) {
+  background: var(--nsc-primary);
+  border-color: var(--nsc-primary);
+  color: var(--nsc-bg);
+  font-weight: 700;
+}
+
+.nsc .window-content .nsc-primary:not(:disabled):hover {
+  background: var(--nsc-text);
+  color: var(--nsc-bg);
+}
+
+.nsc .window-content button.nsc-danger,
+.nsc .window-content button.nsc-danger:not(:disabled):hover {
+  border-color: var(--nsc-danger);
+  color: var(--nsc-danger);
+}
+
+.nsc .nsc-card,
+.nsc .nsc-builder section {
+  background: var(--nsc-panel);
+  border-inline-start: 2px solid var(--nsc-accent);
+  clip-path: var(--nsc-cut);
+}
+
+.nsc .nsc-list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  background: var(--nsc-surface);
+  border-inline-start: 2px solid var(--nsc-accent);
+  padding: 0.3rem 0.4rem;
+}
+
+.nsc .nsc-list-row[hidden],
+.nsc .nsc-empty[hidden] {
+  display: none;
+}
+
+.nsc .nsc-manager,
+.nsc .nsc-sheet,
+.nsc .nsc-sheet__panels,
+.nsc .nsc-rows,
+.nsc .nsc-ship-list {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  border-right: 1px solid var(--nsc-border);
-  padding-right: 0.5rem;
+  min-width: 0;
+  min-height: 0;
 }
-.nsc .nsc-manager__list ul {
+
+.nsc .nsc-ship-list {
   flex: 1;
+  overflow: auto;
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-y: auto;
 }
-.nsc .nsc-manager__list li button {
-  width: 100%;
-  text-align: left;
+
+.nsc .window-content .nsc-ship-link {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding: 0.2rem;
+  border-color: transparent;
+  background: transparent;
+  text-align: start;
 }
-.nsc .nsc-manager__list button.active {
-  border-color: var(--nsc-accent);
+
+.nsc .nsc-ship-label {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nsc .nsc-ship-label small,
+.nsc .nsc-empty,
+.nsc .nsc-field,
+.nsc .nsc-sheet__footer small {
+  color: var(--nsc-muted);
+}
+
+.nsc .nsc-thumb,
+.nsc .nsc-station-logo {
+  flex: 0 0 2rem;
+  width: 2rem;
+  height: 2rem;
+  object-fit: cover;
+  clip-path: var(--nsc-cut);
+}
+
+.nsc .nsc-station-logo {
+  display: grid;
+  place-items: center;
   color: var(--nsc-accent);
 }
-.nsc .nsc-manager__detail {
-  overflow-y: auto;
-}
-.nsc .nsc-manager__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.5rem;
-}
-.nsc .nsc-img {
-  width: 48px;
-  height: 48px;
-  padding: 0;
-}
-.nsc .nsc-img img {
+
+.nsc .nsc-station-logo img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
-.nsc h3 {
-  border-bottom: 1px solid var(--nsc-border);
-  color: var(--nsc-accent-alt);
+
+.nsc .nsc-station-logo img:not([hidden]) + i {
+  display: none;
 }
+
+.nsc .nsc-sheet,
+.nsc .nsc-manager {
+  flex: 1;
+}
+
+.nsc .nsc-sheet__identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 27%);
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.nsc .window-content input.nsc-ship-name {
+  font-size: 1.4rem;
+  font-weight: 700;
+  height: 2.5rem;
+  padding-inline: 0.6rem;
+  color: var(--nsc-primary);
+}
+
+.nsc label.nsc-field {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.nsc label.nsc-field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.nsc .nsc-sheet__body {
+  display: grid;
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  flex: 1;
+  min-height: 0;
+  gap: 0.75rem;
+}
+
+.nsc .nsc-sheet__portrait {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.55rem;
+  gap: 0.5rem;
+}
+
+.nsc .nsc-ship-image {
+  display: block;
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  object-fit: contain;
+  background: var(--nsc-surface);
+  clip-path: var(--nsc-cut);
+}
+
+.nsc .window-content .nsc-image-placeholder {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.65rem;
+  color: var(--nsc-primary);
+}
+
+.nsc .nsc-image-placeholder i {
+  font-size: 2rem;
+}
+
+.nsc .nsc-sheet__panels {
+  overflow: auto;
+}
+
+.nsc .nsc-panel,
+.nsc .nsc-panel-with-action {
+  flex: none;
+}
+
+.nsc .nsc-panel-with-action {
+  position: relative;
+}
+
+.nsc .nsc-panel-with-action > details > summary {
+  padding-inline-end: 2.8rem;
+}
+
+.nsc .nsc-panel-action {
+  position: absolute;
+  inset: 0.25rem 0.6rem auto auto;
+}
+
+.nsc .nsc-panel > summary {
+  display: flex;
+  align-items: center;
+  padding: 0.65rem;
+  gap: 0.5rem;
+  color: var(--nsc-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nsc .nsc-panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nsc .nsc-panel[open] > summary i {
+  transform: rotate(90deg);
+}
+
+.nsc .nsc-panel__content {
+  padding: 0 0.55rem 0.55rem;
+}
+
+.nsc .nsc-field:is(textarea, select, input) {
+  width: 100%;
+}
+
+.nsc .nsc-cargo-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto minmax(1.3rem, auto) auto auto;
+}
+
+.nsc .nsc-cargo-details summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.nsc .nsc-cargo-description {
+  display: none;
+  grid-column: 2 / -1;
+  margin: 0.15rem 0 0.3rem;
+  color: var(--nsc-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nsc .nsc-cargo-details[open] ~ .nsc-cargo-description {
+  display: block;
+}
+
+.nsc .nsc-quantity {
+  text-align: center;
+}
+
+.nsc .nsc-energy-reserve,
+.nsc .nsc-add,
+.nsc .nsc-sheet__footer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nsc .nsc-energy-reserve,
+.nsc [data-disclosure="stations"] .nsc-add {
+  margin-bottom: 0.5rem;
+}
+
+.nsc .nsc-energy-reserve {
+  justify-content: space-between;
+}
+
+.nsc .nsc-energy-reserve input {
+  max-width: 8rem;
+}
+
+.nsc .nsc-energy-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto minmax(2rem, 32%) auto;
+}
+
+.nsc .nsc-energy-name {
+  overflow-wrap: anywhere;
+}
+
+.nsc .nsc-energy-meter {
+  --nsc-energy-segment: linear-gradient(90deg, currentColor 88%, transparent 88%);
+  height: 0.85rem;
+  color: var(--nsc-inactive);
+  background: var(--nsc-energy-segment) 0 0 / var(--nsc-energy-unit) 100% repeat-x;
+}
+
+.nsc .nsc-energy-meter::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--nsc-accent);
+  background: var(--nsc-energy-segment) 0 0 / var(--nsc-energy-unit) 100% repeat-x;
+  clip-path: inset(0 calc(100% - var(--nsc-energy-filled)) 0 0);
+}
+
+.nsc .nsc-station-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) minmax(4.5rem, 20%) minmax(4.5rem, 19%) auto;
+}
+
+.nsc .nsc-resource-table {
+  overflow-x: auto;
+}
+
 .nsc .nsc-resources input {
   width: 100%;
-  min-width: 3rem;
+  min-width: 4rem;
 }
+
+.nsc .nsc-resources input[type="checkbox"] {
+  width: auto;
+  min-width: 0;
+}
+
 .nsc .nsc-row-actions {
   white-space: nowrap;
 }
-.nsc .nsc-danger {
-  color: var(--nsc-danger);
+
+.nsc .nsc-add select {
+  min-width: 0;
+  flex: 1;
 }
-.nsc .nsc-empty {
-  color: var(--nsc-text-muted);
+
+.nsc .nsc-sheet__footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--nsc-border);
+  padding-top: 0.5rem;
 }
-.nsc .nsc-add {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+
+@container (max-width: 660px) {
+  .nsc .nsc-sheet__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 12rem minmax(0, auto);
+  }
+
+  .nsc .nsc-sheet__body,
+  .nsc .nsc-sheet__panels {
+    overflow: visible;
+  }
 }
 
 /* Ship Builder */
@@ -106,7 +448,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.15rem 0;
+  padding: 0.35rem;
+  background: var(--nsc-surface);
+  border-inline-start: 2px solid var(--nsc-accent);
 }
 .nsc .nsc-builder li.active > button:first-child {
   font-weight: bold;
@@ -128,5 +472,14 @@
 .nsc .nsc-issue {
   flex-basis: 100%;
   margin: 0;
-  color: var(--color-level-error, #c33);
+  color: var(--nsc-danger);
+}
+
+.nsc .nsc-builder section {
+  padding: 0.5rem;
+}
+
+.nsc .nsc-builder h3 {
+  color: var(--nsc-primary);
+  margin: 0 0 0.35rem;
 }

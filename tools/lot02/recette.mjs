@@ -68,12 +68,17 @@ for (const name of ["Alpha", "Beta"]) {
     ([MOD, name]) => game.journal.some((j) => j.flags[MOD]?.ship?.name === name),
     [MOD, name]
   );
+  await gm.click(".nsc-ship-sheet .window-header [data-action=close]");
+  await gm.waitForSelector(".nsc-ship-sheet", { state: "detached" });
 }
-// Ouverture du builder sur Alpha depuis le Manager.
-await gm.click(`#nsc-ship-manager [data-action=select] >> text=Alpha`);
-await gm.click("#nsc-ship-manager [data-action=openBuilder]");
+// Ouverture du builder depuis la fiche d’Alpha.
+await gm.click("#nsc-ship-manager [data-action=openShip] >> text=Alpha");
+await gm.locator(".nsc-ship-sheet [data-action=openBuilder]").click();
 await gm.waitForSelector(B);
-await gm.evaluate(() => foundry.applications.instances.get("nsc-ship-manager")?.close());
+await gm.evaluate(async () => {
+  for (const app of foundry.applications.instances.values())
+    if (app.id === "nsc-ship-manager" || app.id.startsWith("nsc-ship-sheet-")) await app.close();
+});
 // Fenêtre à droite : les clics canvas des marqueurs restent sur la moitié gauche.
 await gm.evaluate(() =>
   foundry.applications.instances

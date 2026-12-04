@@ -10,8 +10,11 @@ export async function open(headless = true) {
   });
 }
 // Connexion d'un utilisateur sans mot de passe ; attend game.ready.
-export async function login(browser, user) {
-  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+export async function login(browser, user, { deviceScaleFactor = 1 } = {}) {
+  const ctx = await browser.newContext({
+    viewport: { width: 1400, height: 900 },
+    deviceScaleFactor
+  });
   const page = await ctx.newPage();
   page.on("console", (m) => {
     // Seules les erreurs utiles : pas les avertissements WebGL/SwiftShader.
