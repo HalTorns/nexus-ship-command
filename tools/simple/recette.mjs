@@ -11,6 +11,11 @@ const screenshots = new URL("../../docs/img/", import.meta.url);
 const fab = (page) => page.locator("button.nsc-fab");
 const consoleOf = (page) => page.locator("#nsc-ship-console");
 const action = (page, name) => consoleOf(page).locator(`[data-action="${name}"]`);
+// Le bandeau « accélération matérielle » du navigateur de test ne doit pas intercepter les clics.
+const ignoreBanners = (page) =>
+  page.addStyleTag({
+    content: "#notifications, #notifications * { pointer-events: none !important; }"
+  });
 const shield = (page, delta) =>
   consoleOf(page).locator(`[data-type-id="shields"] [data-delta="${delta}"]`);
 
@@ -124,7 +129,9 @@ async function createShip(gm) {
   await action(gm, "toggleLock").click();
   await waitForShip(gm, { "energy.locked": false });
   await gm.waitForFunction((image) => {
-    const portrait = document.querySelector("#nsc-ship-console img.nsc-ship-image");
+    const portrait = document.querySelector(
+      '#nsc-ship-console [aria-pressed="true"] .nsc-tab-image img'
+    );
     return portrait?.getAttribute("src") === image && portrait.naturalWidth > 0;
   }, image);
 }
@@ -152,7 +159,7 @@ async function waitForRations(player, inventory, cargo) {
 
 async function transferRations(player) {
   const cargo = consoleOf(player).locator("[data-cargo-drop]");
-  if ((await cargo.getAttribute("open")) === null)
+  if ((await cargo.getAttribute("data-open")) === null)
     await cargo.locator(".nsc-cargo-heading").click();
   const drop = cargo.locator(".nsc-dropzone");
   await drop.scrollIntoViewIfNeeded();
@@ -180,6 +187,21 @@ async function transferRations(player) {
   await waitForRations(player, 2, 1);
 }
 
+async function createCargoItem(page, name, quantity) {
+  await action(page, "createCargo").click();
+  const dialog = page.locator(".application.dialog").filter({ hasText: "Créer un objet" }).last();
+  await dialog.locator('input[name="name"]').fill(name);
+  await dialog.locator('input[name="quantity"]').fill(String(quantity));
+  await dialog.locator('textarea[name="description"]').fill("Créé depuis la console");
+  await dialog.locator('button[data-action="ok"]').click();
+  const row = consoleOf(page)
+    .locator("[data-cargo-drop][data-open] .nsc-cargo-row")
+    .filter({ hasText: name });
+  await row.waitFor();
+  assert.equal((await row.locator(".nsc-quantity").textContent())?.trim(), String(quantity));
+  assert.equal((await row.locator('[data-action="retrieveCargo"]').count()) <= 1, true);
+}
+
 async function testButtonPosition(player) {
   await consoleOf(player).locator('header.window-header [data-action="close"]').click();
   await consoleOf(player).waitFor({ state: "hidden" });
@@ -201,6 +223,7 @@ async function testButtonPosition(player) {
     { moduleId: MODULE, left: after.x, top: after.y }
   );
   await player.reload();
+  await ignoreBanners(player);
   await fab(player).waitFor();
   const restored = await fab(player).boundingBox();
   assert.equal(restored?.x, after.x);
@@ -214,8 +237,10 @@ try {
   await mkdir(screenshots, { recursive: true });
   browser = await open();
   const gm = await login(browser, "Gamemaster", { deviceScaleFactor: 2 });
+  await ignoreBanners(gm);
   await prepareWorld(gm);
   const player = await login(browser, "Joueur1", { deviceScaleFactor: 2 });
+  await ignoreBanners(player);
   await fab(player).click();
   await unavailable(player);
   await createShip(gm);
@@ -225,6 +250,7 @@ try {
   await capture(gm, "console-mj-edition.png");
 
   await player.reload();
+  await ignoreBanners(player);
   await fab(player).click();
   await action(player, "selectShip").filter({ hasText: SHIP }).waitFor();
   assert.equal(await action(player, "selectShip").count(), 1);
@@ -235,6 +261,7 @@ try {
       .waitFor();
   }
   await transferRations(player);
+  await createCargoItem(player, "Médikit", 2);
   await capture(player, "console-joueur.png");
 
   await action(gm, "toggleLock").click();
@@ -243,17 +270,18 @@ try {
   const buttonPosition = await testButtonPosition(player);
   await fab(player).click();
   await action(player, "selectShip").filter({ hasText: SHIP }).waitFor();
-  await consoleOf(player).locator("[data-cargo-drop][open] .nsc-dropzone").waitFor();
+  await consoleOf(player).locator("[data-cargo-drop][data-open] .nsc-dropzone").waitFor();
   await consoleOf(gm).getByRole("switch", { name: "Visible par les joueurs" }).uncheck();
   await unavailable(player);
   await capture(player, "console-indisponible.png");
+  await createCargoItem(gm, "Pièces détachées", 5);
   await action(gm, "toggleEdit").click();
   await action(gm, "adjustEnergy").first().waitFor();
   await consoleOf(gm)
-    .locator(".nsc-console__energy > .nsc-rows")
+    .locator(".nsc-console__body")
     .evaluate((el) => (el.scrollTop = 0));
   await capture(gm, "console-mj.png");
-  result = { ok: true, shields: 2, inventory: 2, cargo: 1, buttonPosition };
+  result = { ok: true, shields: 2, inventory: 2, cargo: 1, created: 2, buttonPosition };
 } catch (error) {
   result = { ok: false, error: error.message };
   process.exitCode = 1;

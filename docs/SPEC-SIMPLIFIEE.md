@@ -18,13 +18,14 @@ console. Plus aucun bouton dans les contrôles de scène.
 
 - **Onglets** : un par vaisseau. Joueur : seulement les vaisseaux **visibles** ; MJ : tous, avec un indicateur visible/masqué.
 - Aucun vaisseau visible (joueur) → la fenêtre affiche « **Indisponible** ».
-- **Illustration** du vaisseau au centre.
+- **Format liste** (fenêtre étroite ≈ 460 px) : chaque onglet porte une vignette de l’illustration et le nom ; pas de grand portrait.
 - **À droite** : énergie totale en haut (« libre / total »), puis la liste des **fonctions** (logo, nom, énergie attribuée en
   barres unitaires sur l'énergie max). Boutons −/+ : MJ toujours ; joueurs seulement si le MJ a **déverrouillé** (cadenas).
 - **En dessous : Cargaison**, inventaire comme la fiche de personnage Nexus (image, nom, quantité, description dépliable).
   - **Glisser un objet de l'inventaire de son personnage** sur la cargaison = **transfert** : l'objet quitte le personnage
     (la quantité choisie, tout par défaut) et rejoint la cargaison. Le joueur doit posséder l'acteur.
   - **Récupérer** une ligne vers son personnage (`game.user.character`) : recrée l'objet à partir de ses données conservées.
+  - **Créer un objet** (bouton + de l’en-tête, MJ et joueurs) : nom, image (chemin Foundry), quantité, description ; recréé en Item `object` à la récupération.
   - MJ : −/+, suppression en 2 clics, dépôt d'un Item du monde (copie).
 - **MJ : roue crantée** → mode édition : nom, illustration (FilePicker), énergie totale, visible/masqué, créer et supprimer
   un vaisseau, ajouter/retirer des fonctions (catalogue de 16 en suggestion + fonction personnalisée) et régler leur nom et

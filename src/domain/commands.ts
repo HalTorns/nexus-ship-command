@@ -1,7 +1,12 @@
 ﻿import { setCapacity, shipEnergyState, type EnergyError } from "./energy";
 import { isPlainObject } from "./invariants";
 import type { CargoLine, Ship } from "./ship";
-import { applyShipSheetAction, type ShipSheetAction, type ShipSheetError } from "./ship-sheet";
+import {
+  applyShipSheetAction,
+  type NewCargo,
+  type ShipSheetAction,
+  type ShipSheetError
+} from "./ship-sheet";
 
 export type CommandAction =
   | { action: "rename"; name: string }
@@ -17,6 +22,7 @@ export type CommandResult =
 export function authorizePlayerCommand(ship: Ship, command: CommandAction): string | null {
   if (
     command.action !== "allocateEnergy" &&
+    command.action !== "createCargo" &&
     command.action !== "transferItem" &&
     command.action !== "retrieveCargo"
   )
@@ -142,6 +148,21 @@ function parseCargo(raw: unknown): CargoLine | null {
   return line;
 }
 
+function parseNewCargo(raw: unknown): NewCargo | null {
+  if (!isPlainObject(raw) || !exact(raw, ["id", "name", "img", "description", "quantity"]))
+    return null;
+  const { id: cargoId, name, img, description, quantity } = raw;
+  if (
+    !id(cargoId) ||
+    typeof name !== "string" ||
+    typeof description !== "string" ||
+    !safeInteger(quantity) ||
+    (img !== undefined && typeof img !== "string")
+  )
+    return null;
+  return { id: cargoId, name, description, quantity, ...(img !== undefined && { img }) };
+}
+
 function parseAction(raw: Record<string, unknown>): CommandAction | null {
   const fields = (...keys: string[]) => commandFields(raw, ...keys);
   const {
@@ -187,6 +208,10 @@ function parseAction(raw: Record<string, unknown>): CommandAction | null {
     case "addCargo": {
       const line = fields("line") ? parseCargo(raw.line) : null;
       return line ? { action, line } : null;
+    }
+    case "createCargo": {
+      const cargo = fields("cargo") ? parseNewCargo(raw.cargo) : null;
+      return cargo ? { action, cargo } : null;
     }
     case "transferItem": {
       if (

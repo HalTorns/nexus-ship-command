@@ -16,6 +16,8 @@
         "stationTypeInvalid": "Ce type de fonction est inconnu.",
         "cargoNotFound": "Cet objet n’est plus dans la cargaison.",
         "cargoQuantityInvalid": "Saisissez une quantité entière valide.",
+        "cargoImageInvalid": "Choisissez une image parmi les fichiers de Foundry.",
+        "cargoNameInvalid": "Donnez un nom à l’objet (200 caractères au plus).",
         "cargoDescriptionInvalid": "La description de l’objet est invalide.",
         "cargoItemDataInvalid": "Les données de l’objet sont invalides.",
         "cargoItemDataMissing": "Les données nécessaires pour récupérer cet objet sont absentes.",

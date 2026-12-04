@@ -113,7 +113,15 @@ button.nsc-fab:focus-visible {
 
 .nsc .nsc-console {
   flex: 1;
+  min-height: 0;
   gap: 0.75rem;
+}
+
+/* Les onglets restent visibles : seul le corps de la console défile. */
+.nsc.nsc-ship-console .window-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .nsc .nsc-console__header,
@@ -136,9 +144,9 @@ button.nsc-fab:focus-visible {
 
 .nsc .window-content .nsc-ship-tab {
   flex: none;
-  min-height: 2.5rem;
-  gap: 0.45rem;
-  padding: 0.25rem 0.65rem;
+  min-height: 3.6rem;
+  gap: 0.6rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.3rem;
   clip-path: var(--nsc-cut);
 }
 
@@ -158,10 +166,19 @@ button.nsc-fab:focus-visible {
 
 .nsc .nsc-console__edit {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(7rem, 10rem) auto auto;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
   gap: 0.65rem;
   padding: 0.65rem;
+}
+
+.nsc .nsc-console__edit label:has([data-field="name"]),
+.nsc .nsc-console__edit .nsc-visibility {
+  grid-column: 1 / -1;
+}
+
+.nsc .nsc-console__edit .nsc-visibility {
+  order: 1;
 }
 
 .nsc label.nsc-field {
@@ -176,63 +193,51 @@ button.nsc-fab:focus-visible {
   min-width: 0;
 }
 
-.nsc .nsc-console__deck {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(21rem, 2fr);
-  gap: 0.75rem;
-}
-
-.nsc .nsc-console__portrait,
 .nsc .nsc-console__energy,
 .nsc .nsc-console__cargo {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.5rem;
   min-width: 0;
   padding: 0.65rem;
 }
 
-.nsc .nsc-console__portrait {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-height: 16rem;
+/* Format liste : tout le corps défile, les volets gardent leur hauteur. */
+.nsc .nsc-console__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-inline-end: 0.2rem;
 }
 
-.nsc .nsc-ship-image {
-  display: block;
-  flex: 1 1 0;
-  width: 100%;
-  min-height: 0;
-  object-fit: contain;
+.nsc .window-content .nsc-ship-tab .nsc-tab-image {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 5.5rem;
+  height: 3rem;
   background: var(--nsc-surface);
+  color: var(--nsc-primary);
+  font-size: 1.4rem;
   clip-path: var(--nsc-cut);
 }
 
-.nsc .nsc-image-placeholder {
+.nsc .nsc-tab-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: none;
+}
+
+.nsc .nsc-create-cargo {
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 0.65rem;
-  color: var(--nsc-primary);
+  gap: 0.6rem;
 }
 
-.nsc .nsc-image-placeholder i {
-  font-size: 2rem;
-}
-
-.nsc .nsc-console__energy {
-  display: flex;
-  flex-direction: column;
-  align-self: start;
-  gap: 0.5rem;
-  max-height: clamp(26rem, calc(100dvh - 16rem), 38rem);
-}
-
-.nsc .nsc-console__energy > .nsc-rows {
-  min-height: 0;
-  overflow: auto;
-}
-
-.nsc .nsc-console__energy > .nsc-rows > * {
-  flex-shrink: 0;
+.nsc .nsc-create-cargo label {
+  display: grid;
+  gap: 0.25rem;
 }
 
 .nsc .nsc-console__energy .nsc-add {
@@ -331,16 +336,38 @@ button.nsc-fab:focus-visible {
   flex: 1;
 }
 
-.nsc .nsc-cargo-heading {
+.nsc .nsc-cargo-bar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.nsc .window-content .nsc-cargo-heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.2rem 0;
+  border: none;
+  background: none;
   color: var(--nsc-primary);
   font-weight: 700;
+  text-align: start;
   cursor: pointer;
 }
 
-.nsc .nsc-console__cargo[open] > .nsc-cargo-heading i {
+.nsc .nsc-cargo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nsc .nsc-cargo-content[hidden] {
+  display: none;
+}
+
+.nsc .nsc-cargo-heading[aria-expanded="true"] > i {
   transform: rotate(90deg);
 }
 
@@ -376,20 +403,6 @@ button.nsc-fab:focus-visible {
 .nsc .nsc-quantity {
   min-width: 1.3rem;
   text-align: center;
-}
-
-@container (max-width: 680px) {
-  .nsc .nsc-console__deck {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .nsc .nsc-console__portrait {
-    height: 16rem;
-  }
-
-  .nsc .nsc-console__edit {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
 }
 
 button.nsc-fab {

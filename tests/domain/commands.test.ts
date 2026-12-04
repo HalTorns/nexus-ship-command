@@ -138,11 +138,18 @@ describe("parseCommand", () => {
 
 describe("authorizePlayerCommand", () => {
   const allocate = { action: "allocateEnergy", equipmentId: "engine", amount: 1 } as const;
-  it.each([allocate, transfer, retrieve])("exige un vaisseau visible pour $action", (command) => {
-    const ship = populatedShip();
-    expect(authorizePlayerCommand(ship, command)).toBeNull();
-    expect(authorizePlayerCommand({ ...ship, visible: false }, command)).toBe("Vaisseau masqué");
-  });
+  const create = {
+    action: "createCargo",
+    cargo: { id: "neuf", name: "Médikit", description: "", quantity: 1 }
+  } as const;
+  it.each([allocate, transfer, retrieve, create])(
+    "exige un vaisseau visible pour $action",
+    (command) => {
+      const ship = populatedShip();
+      expect(authorizePlayerCommand(ship, command)).toBeNull();
+      expect(authorizePlayerCommand({ ...ship, visible: false }, command)).toBe("Vaisseau masqué");
+    }
+  );
 
   it("réserve les réglages au MJ et bloque seulement l’allocation lorsque l’énergie est verrouillée", () => {
     const ship = populatedShip();

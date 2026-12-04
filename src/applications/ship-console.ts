@@ -7,7 +7,6 @@ import {
   type Ship
 } from "../domain";
 import type { CommandAction } from "../domain/commands";
-import { plainText } from "../foundry/actor-items";
 import type { ShipRepository } from "../repository/ship-repository";
 import type { CommandService } from "../services/command-service";
 import { confirmRemoval, loc, newId, notifyError } from "./sheet-controls";
@@ -91,7 +90,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
   ) {
     super({
       position: {
-        width: Math.min(1000, window.innerWidth - 40),
+        width: Math.min(460, window.innerWidth - 40),
         height: Math.min(920, window.innerHeight - 40)
       }
     });
@@ -116,14 +115,16 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
       removeStation: ShipConsole.#onRemoveStation,
       adjustCargo: ShipConsole.#onAdjustCargo,
       removeCargo: ShipConsole.#onRemoveCargo,
-      retrieveCargo: ShipConsole.#onRetrieveCargo
+      retrieveCargo: ShipConsole.#onRetrieveCargo,
+      createCargo: ShipConsole.#onCreateCargo,
+      toggleCargo: ShipConsole.#onToggleCargo
     }
   };
 
   static override PARTS = {
     main: {
       template: "modules/nexus-ship-command/templates/ship-console.hbs",
-      scrollable: [".nsc-console__energy > .nsc-rows", ".nsc-console__tabs"]
+      scrollable: [".nsc-console__body", ".nsc-console__tabs"]
     }
   };
 
@@ -176,7 +177,8 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
       ),
       cargo: ship.cargo.map((line) => ({
         ...line,
-        description: plainText(line.descriptionSnapshot ?? ""),
+        // Descriptions Nexus en texte simple : affichées échappées, sans interprétation HTML.
+        description: line.descriptionSnapshot ?? "",
         open: openCargo.has(line.id),
         canRetrieve: canRetrieve && !!line.itemData && line.quantity > 0
       }))
@@ -244,12 +246,9 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.querySelectorAll<HTMLInputElement>("input[data-field]").forEach((input) => {
       input.addEventListener("change", () => this.#onField(input));
     });
-    const cargo = this.element.querySelector<HTMLDetailsElement>("[data-cargo-drop]");
-    if (cargo) cargo.open = this.#cargoExpanded;
+    const cargo = this.element.querySelector<HTMLElement>("[data-cargo-drop]");
     cargo?.addEventListener("dragover", (event) => event.preventDefault());
     cargo?.addEventListener("drop", (event) => void this.#onDrop(event).catch(notifyError));
-    // `toggle` couvre aussi les ouvertures natives (recherche Ctrl+F, clavier).
-    cargo?.addEventListener("toggle", () => this.#setCargoExpanded(cargo.open));
     this.element.querySelectorAll<HTMLImageElement>("[data-station-logo]").forEach((image) => {
       const hide = () => (image.hidden = true);
       image.addEventListener("error", hide, { once: true });
@@ -260,9 +259,12 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
   #setCargoExpanded(expanded: boolean) {
     if (this.#cargoExpanded === expanded) return;
     this.#cargoExpanded = expanded;
-    const cargo =
-      this.rendered && this.element.querySelector<HTMLDetailsElement>("[data-cargo-drop]");
-    if (cargo) cargo.open = expanded;
+    const cargo = this.rendered && this.element.querySelector<HTMLElement>("[data-cargo-drop]");
+    if (cargo) {
+      cargo.toggleAttribute("data-open", expanded);
+      cargo.querySelector(".nsc-cargo-heading")?.setAttribute("aria-expanded", String(expanded));
+      cargo.querySelector<HTMLElement>(".nsc-cargo-content")?.toggleAttribute("hidden", !expanded);
+    }
     const userId = game.user?.id;
     const settings = game.settings;
     if (userId && settings) {
@@ -510,6 +512,43 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!game.user?.isGM || !cargoId || !confirmRemoval(target, "Confirmer la suppression")) return;
     target.disabled = true;
     await this.#run({ action: "removeCargo", cargoId });
+  }
+
+  static #onToggleCargo(this: ShipConsole) {
+    this.#setCargoExpanded(!this.#cargoExpanded);
+  }
+
+  static async #onCreateCargo(this: ShipConsole) {
+    const shipId = this.#activeId;
+    if (!shipId) return;
+    const data = (await DialogV2.input({
+      window: { title: "Créer un objet" },
+      modal: true,
+      rejectClose: false,
+      ok: { label: "Créer" },
+      content: `<div class="nsc-create-cargo">
+        <label>Nom <input type="text" name="name" maxlength="200" required autofocus></label>
+        <label>Image <file-picker name="img" type="image"></file-picker></label>
+        <label>Quantité <input type="number" name="quantity" min="1" step="1" value="1" required></label>
+        <label>Description <textarea name="description" rows="4" maxlength="20000"></textarea></label>
+      </div>`
+    })) as Record<string, unknown> | null;
+    if (!data) return;
+    const img = typeof data.img === "string" ? data.img.trim() : "";
+    const created = await this.#run(
+      {
+        action: "createCargo",
+        cargo: {
+          id: newId(),
+          name: String(data.name ?? ""),
+          description: String(data.description ?? ""),
+          quantity: Number(data.quantity),
+          ...(img && { img })
+        }
+      },
+      shipId
+    );
+    if (created && this.#activeId === shipId) this.#setCargoExpanded(true);
   }
 
   static async #onRetrieveCargo(this: ShipConsole, _event: PointerEvent, target: HTMLElement) {

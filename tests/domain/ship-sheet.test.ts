@@ -262,3 +262,62 @@ describe("forme des commandes de la fiche", () => {
     expect(parseCommand({ ...raw, extra: true })).toBeNull();
   });
 });
+
+describe("createCargo", () => {
+  const cargo = {
+    id: "neuf",
+    name: "  Médikit ",
+    img: "medikit.webp",
+    description: "Soins",
+    quantity: 2
+  };
+  const create = (overrides: object = {}) =>
+    applyCommand(populatedShip(), {
+      action: "createCargo",
+      cargo: { ...cargo, ...overrides }
+    } as CommandAction);
+
+  it("crée une ligne récupérable comme objet Nexus", () => {
+    const result = create();
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const added = result.ship.cargo.find(({ id }) => id === "neuf");
+    expect(added).toEqual({
+      id: "neuf",
+      nameSnapshot: "Médikit",
+      imgSnapshot: "medikit.webp",
+      descriptionSnapshot: "Soins",
+      quantity: 2,
+      itemData: {
+        name: "Médikit",
+        type: "object",
+        img: "medikit.webp",
+        system: { quantity: 2, description: "Soins" }
+      }
+    });
+    expect(validateShip(result.ship)).toEqual([]);
+  });
+
+  it.each([
+    [{ name: "   " }, "cargoNameInvalid"],
+    [{ name: "x".repeat(201) }, "cargoNameInvalid"],
+    [{ quantity: 0 }, "cargoQuantityInvalid"],
+    [{ img: "https://exemple.test/pixel.png" }, "cargoImageInvalid"],
+    [{ img: "//exemple.test/pixel.png" }, "cargoImageInvalid"],
+    [{ img: "data:image/png;base64,AAAA" }, "cargoImageInvalid"],
+    [{ quantity: 1.5 }, "cargoQuantityInvalid"],
+    [{ description: "x".repeat(20_001) }, "cargoDescriptionInvalid"],
+    [{ id: "cargo" }, "duplicateId"]
+  ])("refuse %o", (overrides, code) => {
+    const result = create(overrides);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe(code);
+  });
+
+  it("refuse les champs inattendus au parsing", () => {
+    const raw = { ...base, action: "createCargo", cargo: { ...cargo } };
+    expect(parseCommand(raw)).toMatchObject({ action: "createCargo" });
+    expect(parseCommand({ ...raw, cargo: { ...cargo, itemData: {} } })).toBeNull();
+    expect(parseCommand({ ...raw, cargo: { ...cargo, quantity: "2" } })).toBeNull();
+  });
+});

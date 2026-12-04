@@ -3,6 +3,22 @@ import { allocate, setMaxEnergy, shipEnergyState, type EnergyError } from "./ene
 import { createStation, type CargoLine, type Ship, type StationInput } from "./ship";
 import { findStationTemplate } from "./stations";
 
+/** Objet créé depuis la console (sans Item source). */
+export interface NewCargo {
+  id: string;
+  name: string;
+  img?: string;
+  description: string;
+  quantity: number;
+}
+/** Type d’Item recréé à la récupération : l’objet du système Nexus. */
+export const CARGO_ITEM_TYPE = "object";
+const CARGO_NAME_MAX = 200;
+const CARGO_DESCRIPTION_MAX = 20_000;
+/** Chemin d’asset Foundry relatif : pas d’URL externe imposée aux autres clients. */
+const validCargoImage = (img: string): boolean =>
+  img.length <= 1024 && !img.includes(":") && !img.startsWith("//") && !img.includes("\\");
+
 type StationUpdate = Partial<Pick<StationInput, "name" | "icon" | "maxEnergy">>;
 
 export type ShipSheetAction =
@@ -15,6 +31,7 @@ export type ShipSheetAction =
   | { action: "addCargo"; line: CargoLine }
   | { action: "setCargoQuantity"; cargoId: string; quantity: number }
   | { action: "removeCargo"; cargoId: string }
+  | { action: "createCargo"; cargo: NewCargo }
   | { action: "transferItem"; actorUuid: string; itemId: string; quantity: number; line: CargoLine }
   | { action: "retrieveCargo"; cargoId: string; actorUuid: string; quantity: number };
 
@@ -27,6 +44,8 @@ export type ShipSheetError =
   | {
       code:
         | "cargoQuantityInvalid"
+        | "cargoNameInvalid"
+        | "cargoImageInvalid"
         | "cargoDescriptionInvalid"
         | "cargoItemDataInvalid"
         | "cargoItemDataMissing"
@@ -96,6 +115,34 @@ function addCargo(ship: Ship, line: CargoLine): SheetResult {
   if (line.itemData !== undefined && !isPlainObject(line.itemData))
     return { ok: false, error: { code: "cargoItemDataInvalid", id } };
   return done({ ...ship, cargo: [...ship.cargo, { ...line }] });
+}
+
+function createCargo(ship: Ship, cargo: NewCargo): SheetResult {
+  const { id, img, quantity } = cargo;
+  const name = cargo.name.trim();
+  const description = cargo.description.trim();
+  if (!name || name.length > CARGO_NAME_MAX)
+    return { ok: false, error: { code: "cargoNameInvalid", id } };
+  if (img !== undefined && img !== "" && !validCargoImage(img))
+    return { ok: false, error: { code: "cargoImageInvalid", id } };
+  if (description.length > CARGO_DESCRIPTION_MAX)
+    return { ok: false, error: { code: "cargoDescriptionInvalid", id } };
+  if (!validQuantity(quantity) || quantity === 0)
+    return { ok: false, error: { code: "cargoQuantityInvalid", id } };
+  const line: CargoLine = {
+    id,
+    nameSnapshot: name,
+    quantity,
+    itemData: {
+      name,
+      type: CARGO_ITEM_TYPE,
+      ...(img && { img }),
+      system: { quantity, description }
+    }
+  };
+  if (img) line.imgSnapshot = img;
+  if (description) line.descriptionSnapshot = description;
+  return addCargo(ship, line);
 }
 
 function itemDataForComparison(data: Record<string, unknown>): Record<string, unknown> {
@@ -186,6 +233,8 @@ export function applyShipSheetAction(ship: Ship, command: ShipSheetAction): Shee
         : { ok: false, error: { code: "energyLockInvalid" } };
     case "addCargo":
       return addCargo(ship, command.line);
+    case "createCargo":
+      return createCargo(ship, command.cargo);
     case "transferItem":
       return transferItem(ship, command.line, command.quantity);
     case "retrieveCargo":

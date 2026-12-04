@@ -89,3 +89,8 @@ Une entrée par round : date, lot, relecteur (Codex `gpt-6.2-sol` medium ou Clau
 
 - Code : Claude (reprise du brouillon Codex). Relecture : Codex, REVISE 2 points. Corrigé : volet Cargaison synchronisé sur l’événement `toggle` (ouverture native par Ctrl+F). Accepté : au-delà d’environ 20 unités d’énergie max, les cases deviennent très fines.
 - Preuves vertes (183 tests), recette Playwright verte.
+
+## Lot S — format liste et création d’objet (4 décembre 2026)
+
+- Code : Claude. Relecture : Codex, REVISE 4 points, tous traités : image d’un objet créé limitée à un chemin Foundry relatif (pas d’URL externe), seul le corps de la console défile (onglets fixes), bouton « Créer un objet » sorti du contrôle de repli (volet en bouton `aria-expanded`), descriptions affichées en texte simple.
+- Preuves vertes (195 tests), recette Playwright verte (création d’objet MJ et Joueur1).

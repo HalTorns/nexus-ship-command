@@ -4,14 +4,6 @@ import type { ShipSheetAction } from "../domain/ship-sheet";
 
 type Transfer = Extract<ShipSheetAction, { action: "transferItem" }>;
 
-export function plainText(html: string): string {
-  const template = document.createElement("template");
-  template.innerHTML = html;
-  template.content.querySelectorAll("script, style").forEach((node) => node.remove());
-  template.content.querySelectorAll("br, p, li").forEach((node) => node.after("\n"));
-  return template.content.textContent?.trim() ?? "";
-}
-
 function requireOwner(actor: Actor.Implementation, user: User.Implementation): void {
   if (!actor.testUserPermission(user, "OWNER")) throw new Error("Cet acteur doit être possédé");
 }
@@ -46,7 +38,7 @@ export async function prepareItemTransfer(command: Transfer, user: User.Implemen
     id: foundry.utils.randomID(),
     nameSnapshot: item.name,
     imgSnapshot: item.img ?? undefined,
-    descriptionSnapshot: typeof description === "string" ? plainText(description) : undefined,
+    descriptionSnapshot: typeof description === "string" ? description : undefined,
     quantity,
     itemData
   };
