@@ -54,7 +54,8 @@
   background: var(--nsc-inactive);
 }
 
-.nsc :is(button, input, select, textarea, summary):focus-visible {
+.nsc :is(button, input, select, summary):focus-visible,
+button.nsc-fab:focus-visible {
   outline: 2px solid var(--nsc-accent);
   outline-offset: -2px;
 }
@@ -79,26 +80,13 @@
   color: var(--nsc-primary);
 }
 
-.nsc .window-content .nsc-primary:not(:disabled) {
-  background: var(--nsc-primary);
-  border-color: var(--nsc-primary);
-  color: var(--nsc-bg);
-  font-weight: 700;
-}
-
-.nsc .window-content .nsc-primary:not(:disabled):hover {
-  background: var(--nsc-text);
-  color: var(--nsc-bg);
-}
-
 .nsc .window-content button.nsc-danger,
 .nsc .window-content button.nsc-danger:not(:disabled):hover {
   border-color: var(--nsc-danger);
   color: var(--nsc-danger);
 }
 
-.nsc .nsc-card,
-.nsc .nsc-builder section {
+.nsc .nsc-card {
   background: var(--nsc-panel);
   border-inline-start: 2px solid var(--nsc-accent);
   clip-path: var(--nsc-cut);
@@ -114,60 +102,146 @@
   padding: 0.3rem 0.4rem;
 }
 
-.nsc .nsc-list-row[hidden],
-.nsc .nsc-empty[hidden] {
-  display: none;
-}
-
-.nsc .nsc-manager,
-.nsc .nsc-sheet,
-.nsc .nsc-sheet__panels,
-.nsc .nsc-rows,
-.nsc .nsc-ship-list {
+.nsc .nsc-console,
+.nsc .nsc-console__body,
+.nsc .nsc-rows {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   min-width: 0;
-  min-height: 0;
 }
 
-.nsc .nsc-ship-list {
+.nsc .nsc-console {
   flex: 1;
-  overflow: auto;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 0.75rem;
 }
 
-.nsc .window-content .nsc-ship-link {
+.nsc .nsc-console__header,
+.nsc .nsc-console__tabs,
+.nsc .nsc-energy-reserve,
+.nsc .nsc-add,
+.nsc .nsc-cargo-actions,
+.nsc .nsc-visibility {
   display: flex;
-  justify-content: flex-start;
   align-items: center;
+  gap: 0.5rem;
+}
+
+.nsc .nsc-console__tabs {
   flex: 1;
   min-width: 0;
-  height: auto;
-  padding: 0.2rem;
-  border-color: transparent;
-  background: transparent;
-  text-align: start;
+  overflow: auto;
+  padding-bottom: 0.2rem;
 }
 
-.nsc .nsc-ship-label {
+.nsc .window-content .nsc-ship-tab {
+  flex: none;
+  min-height: 2.5rem;
+  gap: 0.45rem;
+  padding: 0.25rem 0.65rem;
+  clip-path: var(--nsc-cut);
+}
+
+.nsc .window-content :is(.nsc-ship-tab, [data-action="toggleEdit"])[aria-pressed="true"] {
+  border-color: var(--nsc-accent);
+  color: var(--nsc-primary);
+}
+
+.nsc .nsc-console__empty {
+  flex: 1;
   display: grid;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  place-items: center;
+  margin: 0;
+  font-size: clamp(1.25rem, 5cqi, 2.75rem);
+  color: var(--nsc-muted);
 }
 
-.nsc .nsc-ship-label small,
-.nsc .nsc-empty,
-.nsc .nsc-field,
-.nsc .nsc-sheet__footer small {
+.nsc .nsc-console__edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 10rem) auto auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem;
+}
+
+.nsc label.nsc-field {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
   color: var(--nsc-muted);
+}
+
+.nsc label.nsc-field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.nsc .nsc-console__deck {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(21rem, 2fr);
+  gap: 0.75rem;
+}
+
+.nsc .nsc-console__portrait,
+.nsc .nsc-console__energy,
+.nsc .nsc-console__cargo {
+  min-width: 0;
+  padding: 0.65rem;
+}
+
+.nsc .nsc-console__portrait {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 16rem;
+}
+
+.nsc .nsc-ship-image {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+  background: var(--nsc-surface);
+  clip-path: var(--nsc-cut);
+}
+
+.nsc .nsc-image-placeholder {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.65rem;
+  color: var(--nsc-primary);
+}
+
+.nsc .nsc-image-placeholder i {
+  font-size: 2rem;
+}
+
+.nsc .nsc-console__energy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 26rem;
+}
+
+.nsc .nsc-console__energy > .nsc-rows {
+  min-height: 0;
+  overflow: auto;
+}
+
+.nsc .nsc-energy-reserve h3 {
+  flex: 1;
+}
+
+.nsc .nsc-console h3 {
+  margin: 0;
+  color: var(--nsc-primary);
+  font-weight: 700;
 }
 
 .nsc .nsc-thumb,
 .nsc .nsc-station-logo {
-  flex: 0 0 2rem;
   width: 2rem;
   height: 2rem;
   object-fit: cover;
@@ -190,189 +264,31 @@
   display: none;
 }
 
-.nsc .nsc-sheet,
-.nsc .nsc-manager {
-  flex: 1;
-}
-
-.nsc .nsc-sheet__identity {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(8rem, 27%);
-  align-items: end;
-  gap: 0.75rem;
-}
-
-.nsc .window-content input.nsc-ship-name {
-  font-size: 1.4rem;
-  font-weight: 700;
-  height: 2.5rem;
-  padding-inline: 0.6rem;
-  color: var(--nsc-primary);
-}
-
-.nsc label.nsc-field {
-  display: grid;
-  gap: 0.2rem;
-  min-width: 0;
-}
-
-.nsc label.nsc-field input {
-  width: 100%;
-  min-width: 0;
-}
-
-.nsc .nsc-sheet__body {
-  display: grid;
-  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
-  flex: 1;
-  min-height: 0;
-  gap: 0.75rem;
-}
-
-.nsc .nsc-sheet__portrait {
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-  min-width: 0;
-  min-height: 0;
-  padding: 0.55rem;
-  gap: 0.5rem;
-}
-
-.nsc .nsc-ship-image {
-  display: block;
-  width: 100%;
-  flex: 1 1 0;
-  min-height: 0;
-  object-fit: contain;
-  background: var(--nsc-surface);
-  clip-path: var(--nsc-cut);
-}
-
-.nsc .window-content .nsc-image-placeholder {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 0.65rem;
-  color: var(--nsc-primary);
-}
-
-.nsc .nsc-image-placeholder i {
-  font-size: 2rem;
-}
-
-.nsc .nsc-sheet__panels {
-  overflow: auto;
-}
-
-.nsc .nsc-panel,
-.nsc .nsc-panel-with-action {
-  flex: none;
-}
-
-.nsc .nsc-panel-with-action {
-  position: relative;
-}
-
-.nsc .nsc-panel-with-action > details > summary {
-  padding-inline-end: 2.8rem;
-}
-
-.nsc .nsc-panel-action {
-  position: absolute;
-  inset: 0.25rem 0.6rem auto auto;
-}
-
-.nsc .nsc-panel > summary {
-  display: flex;
-  align-items: center;
-  padding: 0.65rem;
-  gap: 0.5rem;
-  color: var(--nsc-primary);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.nsc .nsc-panel > summary::-webkit-details-marker {
-  display: none;
-}
-
-.nsc .nsc-panel[open] > summary i {
-  transform: rotate(90deg);
-}
-
-.nsc .nsc-panel__content {
-  padding: 0 0.55rem 0.55rem;
-}
-
-.nsc .nsc-field:is(textarea, select, input) {
-  width: 100%;
-}
-
+.nsc .nsc-station-row,
 .nsc .nsc-cargo-row {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto minmax(1.3rem, auto) auto auto;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
 }
 
-.nsc .nsc-cargo-details summary {
-  cursor: pointer;
-  overflow-wrap: anywhere;
+.nsc .nsc-station-row:has([data-field="stationName"]) {
+  grid-template-columns: 2rem minmax(0, 1fr) minmax(5.5rem, 25%) auto;
 }
 
-.nsc .nsc-badge--danger {
-  display: inline-block;
-  padding: 0 0.3rem;
-  border: 1px solid currentColor;
-  border-radius: 0.25rem;
-  color: var(--nsc-danger);
-  font-size: 0.75em;
-}
-
-.nsc .nsc-cargo-description {
-  display: none;
+.nsc .nsc-station-row:has([data-field="stationName"]) .nsc-energy-allocation {
   grid-column: 2 / -1;
-  margin: 0.15rem 0 0.3rem;
-  color: var(--nsc-muted);
-  white-space: pre-wrap;
+}
+
+.nsc .nsc-energy-name,
+.nsc .nsc-cargo-details summary,
+.nsc .nsc-cargo-description {
   overflow-wrap: anywhere;
 }
 
-.nsc .nsc-cargo-details[open] ~ .nsc-cargo-description {
-  display: block;
-}
-
-.nsc .nsc-quantity {
-  text-align: center;
-}
-
-.nsc .nsc-energy-reserve,
-.nsc .nsc-add,
-.nsc .nsc-sheet__footer {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.nsc .nsc-energy-reserve,
-.nsc [data-disclosure="stations"] .nsc-add {
-  margin-bottom: 0.5rem;
-}
-
-.nsc .nsc-energy-reserve {
-  justify-content: space-between;
-}
-
-.nsc .nsc-energy-reserve input {
-  max-width: 8rem;
-}
-
-.nsc .nsc-energy-row {
+.nsc .nsc-energy-allocation {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto minmax(2rem, 32%) auto;
-}
-
-.nsc .nsc-energy-name {
-  overflow-wrap: anywhere;
+  grid-template-columns: auto minmax(2.5rem, 4.5rem) auto;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .nsc .nsc-energy-meter {
@@ -392,84 +308,94 @@
   clip-path: inset(0 calc(100% - var(--nsc-energy-filled)) 0 0);
 }
 
-.nsc .nsc-station-row {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) minmax(4.5rem, 20%) minmax(4.5rem, 19%) auto;
-}
-
 .nsc .nsc-add select {
   min-width: 0;
   flex: 1;
 }
 
-.nsc .nsc-sheet__footer {
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  border-top: 1px solid var(--nsc-border);
-  padding-top: 0.5rem;
-}
-
-@container (max-width: 660px) {
-  .nsc .nsc-sheet__body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 12rem minmax(0, auto);
-  }
-
-  .nsc .nsc-sheet__body,
-  .nsc .nsc-sheet__panels {
-    overflow: visible;
-  }
-}
-
-/* Ship Builder */
-.nsc .nsc-builder {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  overflow-y: auto;
-}
-.nsc .nsc-builder ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.nsc .nsc-builder li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.35rem;
-  background: var(--nsc-surface);
-  border-inline-start: 2px solid var(--nsc-accent);
-}
-.nsc .nsc-builder li.active > button:first-child {
-  font-weight: bold;
-}
-.nsc .nsc-builder li > input:not([type="checkbox"]) {
-  flex: 1 1 8rem;
-}
-.nsc .nsc-builder button {
-  flex: 0 0 auto;
-  width: auto;
-}
-.nsc .nsc-builder__capture {
-  padding: 0.25rem 0.5rem;
-  border: 1px dashed currentColor;
-}
-.nsc .nsc-badge--active {
-  font-weight: bold;
-}
-.nsc .nsc-issue {
-  flex-basis: 100%;
-  margin: 0;
-  color: var(--nsc-danger);
-}
-
-.nsc .nsc-builder section {
-  padding: 0.5rem;
-}
-
-.nsc .nsc-builder h3 {
+.nsc .nsc-dropzone {
+  margin-block: 0.45rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--nsc-accent);
   color: var(--nsc-primary);
-  margin: 0 0 0.35rem;
+  text-align: center;
+}
+
+.nsc .nsc-cargo-details summary {
+  cursor: pointer;
+}
+
+.nsc .nsc-cargo-description {
+  display: none;
+  grid-column: 2 / -1;
+  margin: 0.15rem 0 0.3rem;
+  color: var(--nsc-muted);
+  white-space: pre-wrap;
+}
+
+.nsc .nsc-cargo-details[open] ~ .nsc-cargo-description {
+  display: block;
+}
+
+.nsc .nsc-quantity {
+  min-width: 1.3rem;
+  text-align: center;
+}
+
+@container (max-width: 680px) {
+  .nsc .nsc-console__deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nsc .nsc-console__portrait {
+    height: 16rem;
+  }
+
+  .nsc .nsc-console__edit {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+button.nsc-fab {
+  position: fixed;
+  /* Au-dessus de #ui-left (30), sous les fenêtres. */
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--nsc-accent);
+  font-size: 1.25rem;
+  filter: drop-shadow(0 3px 4px #0008);
+  isolation: isolate;
+  touch-action: none;
+  cursor: grab;
+}
+
+button.nsc-fab::before,
+button.nsc-fab::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  clip-path: var(--nsc-cut);
+  background: var(--nsc-accent);
+}
+
+button.nsc-fab::after {
+  inset: 1px;
+  background: var(--nsc-panel);
+}
+
+button.nsc-fab:is(:hover, :focus-visible)::after {
+  background: var(--nsc-interactive);
+}
+
+button.nsc-fab:active {
+  cursor: grabbing;
 }

@@ -1,4 +1,6 @@
-# Refonte UX — référence
+# Refonte UX — référence (remplacée)
+
+> **Remplacé par [`SPEC-SIMPLIFIEE.md`](SPEC-SIMPLIFIEE.md)** le 4 décembre 2026. Conservé pour l’historique.
 
 Décidée avec HalTorns le 4 décembre 2026. **Ce document prime sur `NEXUS_SHIP_COMMAND_SPEC.md`** là où ils diffèrent (écarts
 listés en fin de page). Langue : français uniquement.

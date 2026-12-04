@@ -1,5 +1,5 @@
-import { validateShip, type ShipIssue } from "./invariants";
-import { DEFAULT_STATION_RADIUS, SHIP_SCHEMA_VERSION, type Ship } from "./ship";
+﻿import { isPlainObject, validateShip, type ShipIssue } from "./invariants";
+import { SHIP_SCHEMA_VERSION, type CargoLine, type Ship } from "./ship";
 
 const invalid = Symbol("invalid shape");
 type Shape = (value: unknown, stripUnknown?: boolean) => unknown;
@@ -134,6 +134,71 @@ const shipShape = (v2: boolean) =>
 
 const shipV1Shape = shipShape(false);
 const shipV2Shape = shipShape(true);
+const shipV3Shape = object({
+  id,
+  schemaVersion: number,
+  revision: number,
+  name: string,
+  description: string,
+  img: optional(string),
+  visible: boolean,
+  energy: object({ capacity: number, locked: boolean }),
+  equipment: array(
+    object({
+      id,
+      typeId: id,
+      name: string,
+      icon: string,
+      maxEnergy: number,
+      allocatedEnergy: number
+    })
+  ),
+  cargo: array(
+    object({
+      id,
+      itemUuid: optional(id),
+      nameSnapshot: string,
+      imgSnapshot: optional(string),
+      descriptionSnapshot: optional(string),
+      quantity: number,
+      itemData: optional(shape(isPlainObject))
+    })
+  )
+});
+
+type ShipV2 = Pick<
+  Ship,
+  "id" | "revision" | "name" | "description" | "img" | "energy" | "equipment"
+> & {
+  cargo: (Omit<CargoLine, "itemData"> & { adapterData?: Record<string, unknown> })[];
+};
+
+function migrateV2(raw: Record<string, unknown>) {
+  if (shipV2Shape(raw) === invalid) return null;
+  const { id, revision, name, description, img, energy, equipment, cargo } =
+    raw as unknown as ShipV2;
+  return {
+    id,
+    schemaVersion: SHIP_SCHEMA_VERSION,
+    revision,
+    name,
+    description,
+    ...(img === undefined ? {} : { img }),
+    visible: false,
+    energy: { ...energy },
+    equipment: equipment.map(({ id, typeId, name, icon, maxEnergy, allocatedEnergy }) => ({
+      id,
+      typeId,
+      name,
+      icon,
+      maxEnergy,
+      allocatedEnergy
+    })),
+    cargo: cargo.map(({ adapterData, ...line }) =>
+      adapterData === undefined ? line : { ...line, itemData: adapterData }
+    )
+  } satisfies Ship;
+}
 
 export type MigrationError =
   | { code: "invalidShape" | "futureVersion" | "unsupportedVersion" }
@@ -175,10 +240,11 @@ const migrations: readonly ((
       energy: { ...(legacy.energy as Record<string, unknown>), locked: true },
       equipment: (legacy.equipment as Record<string, unknown>[]).map((equipment) => ({
         ...equipment,
-        radius: DEFAULT_STATION_RADIUS
+        radius: 1
       }))
     };
-  }
+  },
+  migrateV2
 ];
 
 export const migrateShip = (raw: unknown): MigrationResult => {
@@ -196,7 +262,7 @@ export const migrateShip = (raw: unknown): MigrationResult => {
     if (!next) return { ok: false, error: { code: "invalidShape" } };
     migrated = next;
   }
-  if (shipV2Shape(migrated) === invalid) return { ok: false, error: { code: "invalidShape" } };
+  if (shipV3Shape(migrated) === invalid) return { ok: false, error: { code: "invalidShape" } };
   // Tous les champs, y compris les collections imbriquées, ont été contrôlés ci-dessus.
   const ship = migrated as unknown as Ship;
   const issues = validateShip(ship);

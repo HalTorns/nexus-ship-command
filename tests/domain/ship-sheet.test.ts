@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { applyCommand, parseCommand, type CommandAction } from "../../src/domain/commands";
 import { validateShip } from "../../src/domain/invariants";
-import type { Ship } from "../../src/domain/ship";
+import type { CargoLine, Ship } from "../../src/domain/ship";
 import { populatedShip } from "./ship-fixture";
 
 const station = {
@@ -9,8 +9,7 @@ const station = {
   typeId: "comms",
   name: "Communication",
   icon: "fa-solid fa-satellite-dish",
-  maxEnergy: 2,
-  radius: 0.5
+  maxEnergy: 2
 };
 const line = {
   id: "new-cargo",
@@ -21,6 +20,32 @@ const line = {
   quantity: 0
 };
 const base = { requestId: "r1", shipId: "ship", revision: 12 };
+const transfer = {
+  action: "transferItem",
+  actorUuid: "Actor.crew",
+  itemId: "item",
+  quantity: 3
+} as const;
+const existingLine: CargoLine = {
+  ...line,
+  id: "cargo",
+  quantity: 2,
+  itemData: {
+    _id: "original",
+    name: "Vivres",
+    type: "gear",
+    system: { quantity: 2, tags: [{ name: "ration", quality: "fresh" }, "food"] }
+  }
+};
+const incomingLine: CargoLine = {
+  ...line,
+  itemData: {
+    type: "gear",
+    _id: "incoming",
+    name: "Vivres",
+    system: { tags: [{ quality: "fresh", name: "ration" }, "food"], quantity: 9 }
+  }
+};
 
 function run(ship: Ship, command: CommandAction): Ship {
   const parsed = parseCommand({ ...base, ...command });
@@ -49,42 +74,33 @@ describe("commandes de la fiche du vaisseau", () => {
     expect(ship).toEqual(before);
   });
 
-  it.each([
-    ["comms", true],
-    ["custom", true],
-    ["reactor", true]
-  ] as const)("ajoute et modifie un poste de type %s", (typeId, canManageEnergy) => {
+  it.each(["comms", "custom", "reactor"])("ajoute et modifie un poste de type %s", (typeId) => {
     const ship = populatedShip();
     const added = run(ship, { action: "addStation", station: { ...station, typeId } });
     const created = added.equipment[1];
     expect(created).toEqual({
       ...station,
       typeId,
-      canManageEnergy,
-      status: "functional",
-      actions: [],
       allocatedEnergy: 0
     });
-    const update = { name: "Nouveau nom", icon: "fa-solid fa-star", maxEnergy: 3, radius: 1.5 };
+    const update = { name: "Nouveau nom", icon: "fa-solid fa-star", maxEnergy: 3 };
     const updated = run(added, { action: "updateStation", equipmentId: created.id, update });
     expect(updated.equipment[1]).toEqual({ ...created, ...update });
     const partial = run(updated, {
       action: "updateStation",
       equipmentId: created.id,
-      update: { radius: 1 }
+      update: { name: "Radio" }
     });
-    expect(partial.equipment[1]).toEqual({ ...updated.equipment[1], radius: 1 });
-    expect(added.equipment[1].radius).toBe(0.5);
+    expect(partial.equipment[1]).toEqual({ ...updated.equipment[1], name: "Radio" });
+    expect(added.equipment[1].name).toBe(station.name);
     expect(ship.equipment).toHaveLength(1);
   });
 
-  it("supprime un poste ainsi que ses références dans les salles et marqueurs", () => {
+  it("supprime un poste et libère son énergie", () => {
     const ship = populatedShip();
     const removed = run(ship, { action: "removeStation", equipmentId: "engine" });
     expect(removed.equipment).toEqual([]);
-    expect(removed.roomDefinitions[0].equipmentIds).toEqual([]);
-    expect(removed.representations[0].roomPlacements[0].markers).toEqual([]);
-    expect(ship.roomDefinitions[0].equipmentIds).toEqual(["engine"]);
+    expect(ship.equipment[0].allocatedEnergy).toBe(2);
   });
 
   it("fixe une allocation absolue et peut la remettre à zéro", () => {
@@ -109,6 +125,25 @@ describe("commandes de la fiche du vaisseau", () => {
     expect(ship.cargo).toHaveLength(1);
   });
 
+  it("fusionne des données d'objet équivalentes malgré l'identifiant, la quantité et l'ordre des clés", () => {
+    const ship = { ...populatedShip(), cargo: [existingLine] };
+    const result = run(ship, { ...transfer, line: incomingLine });
+    expect(result.cargo).toEqual([{ ...existingLine, quantity: 5 }]);
+    expect(ship.cargo).toEqual([existingLine]);
+  });
+
+  it.each([
+    undefined,
+    { ...existingLine.itemData, type: "other" },
+    { ...existingLine.itemData, system: { tags: [{ name: "ration", quality: "stale" }, "food"] } },
+    { ...existingLine.itemData, system: { tags: ["food", { name: "ration", quality: "fresh" }] } }
+  ])("crée une ligne distincte si les données d'objet diffèrent (%#)", (itemData) => {
+    const existing = { ...existingLine, itemData };
+    const ship = { ...populatedShip(), cargo: [existing] };
+    const result = run(ship, { ...transfer, line: incomingLine });
+    expect(result.cargo).toEqual([existing, { ...incomingLine, quantity: 3 }]);
+  });
+
   const refusals: [CommandAction, string][] = [
     [{ action: "setDescription", description: "x".repeat(20_001) }, "descriptionInvalid"],
     [
@@ -119,13 +154,7 @@ describe("commandes de la fiche du vaisseau", () => {
     [{ action: "addStation", station: { ...station, typeId: "unknown" } }, "stationTypeInvalid"],
     [{ action: "addStation", station: { ...station, maxEnergy: -1 } }, "negative"],
     [{ action: "addStation", station: { ...station, maxEnergy: 1.5 } }, "notInteger"],
-    [{ action: "addStation", station: { ...station, radius: 0 } }, "stationRadiusInvalid"],
-    [{ action: "addStation", station: { ...station, radius: Infinity } }, "stationRadiusInvalid"],
     [{ action: "updateStation", equipmentId: "absent", update: {} }, "equipmentNotFound"],
-    [
-      { action: "updateStation", equipmentId: "engine", update: { radius: -1 } },
-      "stationRadiusInvalid"
-    ],
     [
       { action: "updateStation", equipmentId: "engine", update: { maxEnergy: 1, name: "Autre" } },
       "aboveMax"

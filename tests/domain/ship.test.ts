@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+﻿import { expect, it } from "vitest";
 import { createShip, SHIP_SCHEMA_VERSION, STATION_CATALOG, validateShip } from "../../src/domain";
 
 it("crée des vaisseaux valides et indépendants avec une identité injectée", () => {
@@ -13,7 +13,7 @@ it("crée des vaisseaux valides et indépendants avec une identité injectée", 
     revision: 0,
     description: "",
     energy: { capacity: 10, locked: true },
-    activeRepresentationId: null
+    visible: false
   });
   expect(validateShip(first)).toEqual([]);
   expect(first.equipment).toHaveLength(16);
@@ -24,15 +24,11 @@ it("crée des vaisseaux valides et indépendants avec une identité injectée", 
       name,
       icon,
       maxEnergy,
-      allocatedEnergy: 0,
-      canManageEnergy: maxEnergy > 0,
-      status: "functional",
-      actions: [],
-      radius: 1
+      allocatedEnergy: 0
     }))
   );
   expect(first.id).not.toBe(second.id);
-  expect(first.resources).not.toBe(second.resources);
+  expect(first.cargo).not.toBe(second.cargo);
   expect(first.energy).not.toBe(second.energy);
-  expect(first.equipment[0].actions).not.toBe(second.equipment[0].actions);
+  expect(first.equipment[0]).not.toBe(second.equipment[0]);
 });

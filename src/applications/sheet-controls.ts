@@ -1,6 +1,5 @@
 export const loc = (key: string) => game.i18n?.localize(key) ?? key;
 export const newId = () => foundry.utils.randomID();
-export const esc = (value: string) => foundry.utils.escapeHTML(value);
 
 export function notifyError(error: unknown) {
   ui.notifications?.error(error instanceof Error ? error.message : String(error));

@@ -2,6 +2,8 @@
 
 Source : spec §15 et §16. Chaque lot = une branche/PR, preuve verte avant commit, **2 rounds de relecture** (Codex `gpt-6.2-sol` medium si quota disponible, sinon Claude seul), consignés dans [`PLAN-REVIEW-LOG.md`](PLAN-REVIEW-LOG.md).
 
+> **4 décembre 2026 — simplification** : le module se réduit à la console de gestion du vaisseau ([`SPEC-SIMPLIFIEE.md`](SPEC-SIMPLIFIEE.md), fait foi). Les lots ci-dessous au-delà de R1 (scène modèle, déploiement, équipage, terminaux, incidents) sont abandonnés. Lot S (console à onglets, bouton flottant, transfert de cargaison) : fait.
+
 ## 0.0 Squelette — fait
 
 ## P0 — fait (voir résultat ci-dessous)

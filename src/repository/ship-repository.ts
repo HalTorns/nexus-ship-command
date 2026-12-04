@@ -1,6 +1,6 @@
 import type { Ship } from "../domain/ship";
 
-export type ShipSummary = Pick<Ship, "id" | "name" | "img" | "factionLabel" | "revision">;
+export type ShipSummary = Pick<Ship, "id" | "name" | "img" | "visible" | "revision">;
 
 /** Les mutations rejettent leur promesse en cas de refus ou d'échec de persistance. */
 export interface ShipRepository {

@@ -1,10 +1,9 @@
-import { applyBuilder, type BuilderError } from "./builder";
+﻿import { isPlainObject } from "./invariants";
 import { allocate, setMaxEnergy, shipEnergyState, type EnergyError } from "./energy";
 import { createStation, type CargoLine, type Ship, type StationInput } from "./ship";
 import { findStationTemplate } from "./stations";
 
-type StationUpdate = Partial<Pick<StationInput, "name" | "icon" | "maxEnergy" | "radius">>;
-type CargoInput = Omit<CargoLine, "adapterData">;
+type StationUpdate = Partial<Pick<StationInput, "name" | "icon" | "maxEnergy">>;
 
 export type ShipSheetAction =
   | { action: "setDescription"; description: string }
@@ -13,44 +12,52 @@ export type ShipSheetAction =
   | { action: "removeStation"; equipmentId: string }
   | { action: "allocateEnergy"; equipmentId: string; amount: number }
   | { action: "setEnergyLocked"; locked: boolean }
-  | { action: "addCargo"; line: CargoInput }
+  | { action: "addCargo"; line: CargoLine }
   | { action: "setCargoQuantity"; cargoId: string; quantity: number }
-  | { action: "removeCargo"; cargoId: string };
+  | { action: "removeCargo"; cargoId: string }
+  | { action: "transferItem"; actorUuid: string; itemId: string; quantity: number; line: CargoLine }
+  | { action: "retrieveCargo"; cargoId: string; actorUuid: string; quantity: number };
 
 export type ShipSheetError =
   | { code: "descriptionInvalid" | "energyLockInvalid" }
-  | { code: "stationTypeInvalid" | "stationRadiusInvalid" | "cargoNotFound"; id: string }
-  | { code: "cargoQuantityInvalid" | "cargoDescriptionInvalid"; id: string };
+  | {
+      code: "stationTypeInvalid" | "equipmentNotFound" | "duplicateId" | "cargoNotFound";
+      id: string;
+    }
+  | {
+      code:
+        | "cargoQuantityInvalid"
+        | "cargoDescriptionInvalid"
+        | "cargoItemDataInvalid"
+        | "cargoItemDataMissing"
+        | "cargoStockInsufficient";
+      id: string;
+    };
 
-type SheetResult =
-  { ok: true; ship: Ship } | { ok: false; error: ShipSheetError | BuilderError | EnergyError };
+type SheetResult = { ok: true; ship: Ship } | { ok: false; error: ShipSheetError | EnergyError };
 
-const validRadius = (radius: number): boolean => Number.isFinite(radius) && radius > 0;
 const validQuantity = (quantity: number): boolean =>
   Number.isSafeInteger(quantity) && quantity >= 0;
 const done = (ship: Ship): SheetResult => ({ ok: true, ship });
 
 function addStation(ship: Ship, station: StationInput): SheetResult {
-  const { id, typeId, maxEnergy, radius } = station;
+  const { id, typeId, maxEnergy } = station;
   const template = findStationTemplate(typeId);
   if (!template && typeId !== "custom")
     return { ok: false, error: { code: "stationTypeInvalid", id } };
   if (ship.equipment.some((entry) => entry.id === id))
     return { ok: false, error: { code: "duplicateId", id } };
-  if (!validRadius(radius)) return { ok: false, error: { code: "stationRadiusInvalid", id } };
   if (!Number.isSafeInteger(maxEnergy))
     return { ok: false, error: { code: "notInteger", field: `${id}.maxEnergy` } };
   if (maxEnergy < 0) return { ok: false, error: { code: "negative", field: `${id}.maxEnergy` } };
-  const equipment = createStation(station, maxEnergy > 0);
+  const equipment = createStation(station);
   return done({ ...ship, equipment: [...ship.equipment, equipment] });
 }
 
 function updateStation(ship: Ship, id: string, update: StationUpdate): SheetResult {
   if (!ship.equipment.some((entry) => entry.id === id))
     return { ok: false, error: { code: "equipmentNotFound", id } };
-  const { name, icon, maxEnergy, radius } = update;
-  if (radius !== undefined && !validRadius(radius))
-    return { ok: false, error: { code: "stationRadiusInvalid", id } };
+  const { name, icon, maxEnergy } = update;
   if (maxEnergy !== undefined) {
     const result = setMaxEnergy(shipEnergyState(ship), id, maxEnergy);
     if (!result.ok) return result;
@@ -61,8 +68,7 @@ function updateStation(ship: Ship, id: string, update: StationUpdate): SheetResu
           ...entry,
           name: name ?? entry.name,
           icon: icon ?? entry.icon,
-          maxEnergy: maxEnergy ?? entry.maxEnergy,
-          radius: radius ?? entry.radius
+          maxEnergy: maxEnergy ?? entry.maxEnergy
         }
       : entry
   );
@@ -80,14 +86,79 @@ function allocateEnergy(ship: Ship, equipmentId: string, amount: number): SheetR
   });
 }
 
-function addCargo(ship: Ship, line: CargoInput): SheetResult {
+function addCargo(ship: Ship, line: CargoLine): SheetResult {
   const { id, quantity, descriptionSnapshot } = line;
   if (ship.cargo.some((entry) => entry.id === id))
     return { ok: false, error: { code: "duplicateId", id } };
   if (!validQuantity(quantity)) return { ok: false, error: { code: "cargoQuantityInvalid", id } };
   if (descriptionSnapshot !== undefined && typeof descriptionSnapshot !== "string")
     return { ok: false, error: { code: "cargoDescriptionInvalid", id } };
+  if (line.itemData !== undefined && !isPlainObject(line.itemData))
+    return { ok: false, error: { code: "cargoItemDataInvalid", id } };
   return done({ ...ship, cargo: [...ship.cargo, { ...line }] });
+}
+
+function itemDataForComparison(data: Record<string, unknown>): Record<string, unknown> {
+  const copy = { ...data };
+  delete copy._id;
+  if (isPlainObject(copy.system)) {
+    const system = { ...copy.system };
+    delete system.quantity;
+    copy.system = system;
+  }
+  return copy;
+}
+
+function equalItemValues(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (Array.isArray(left) && Array.isArray(right))
+    return (
+      left.length === right.length && left.every((value, i) => equalItemValues(value, right[i]))
+    );
+  if (!isPlainObject(left) || !isPlainObject(right)) return false;
+  const entries = Object.entries(left);
+  return (
+    entries.length === Object.keys(right).length &&
+    entries.every(([key, value]) => Object.hasOwn(right, key) && equalItemValues(value, right[key]))
+  );
+}
+
+function transferItem(ship: Ship, line: CargoLine, quantity: number): SheetResult {
+  if (!validQuantity(quantity) || quantity === 0)
+    return { ok: false, error: { code: "cargoQuantityInvalid", id: line.id } };
+  if (!isPlainObject(line.itemData))
+    return { ok: false, error: { code: "cargoItemDataInvalid", id: line.id } };
+  const data = itemDataForComparison(line.itemData);
+  const existing = ship.cargo.find(
+    (entry) =>
+      entry.nameSnapshot === line.nameSnapshot &&
+      entry.imgSnapshot === line.imgSnapshot &&
+      entry.itemData &&
+      equalItemValues(itemDataForComparison(entry.itemData), data)
+  );
+  if (!existing) return addCargo(ship, { ...line, quantity });
+  const total = existing.quantity + quantity;
+  if (!validQuantity(total))
+    return { ok: false, error: { code: "cargoQuantityInvalid", id: existing.id } };
+  const cargo = ship.cargo.map((entry) =>
+    entry === existing ? { ...entry, quantity: total } : entry
+  );
+  return done({ ...ship, cargo });
+}
+
+function retrieveCargo(ship: Ship, id: string, quantity: number): SheetResult {
+  if (!validQuantity(quantity) || quantity === 0)
+    return { ok: false, error: { code: "cargoQuantityInvalid", id } };
+  const line = ship.cargo.find((entry) => entry.id === id);
+  if (!line) return { ok: false, error: { code: "cargoNotFound", id } };
+  if (!line.itemData) return { ok: false, error: { code: "cargoItemDataMissing", id } };
+  if (quantity > line.quantity) return { ok: false, error: { code: "cargoStockInsufficient", id } };
+  return applyShipSheetAction(
+    ship,
+    quantity === line.quantity
+      ? { action: "removeCargo", cargoId: id }
+      : { action: "setCargoQuantity", cargoId: id, quantity: line.quantity - quantity }
+  );
 }
 
 export function applyShipSheetAction(ship: Ship, command: ShipSheetAction): SheetResult {
@@ -101,7 +172,12 @@ export function applyShipSheetAction(ship: Ship, command: ShipSheetAction): Shee
     case "updateStation":
       return updateStation(ship, command.equipmentId, command.update);
     case "removeStation":
-      return applyBuilder(ship, { action: "removeEquipment", equipmentId: command.equipmentId });
+      if (!ship.equipment.some(({ id }) => id === command.equipmentId))
+        return { ok: false, error: { code: "equipmentNotFound", id: command.equipmentId } };
+      return done({
+        ...ship,
+        equipment: ship.equipment.filter(({ id }) => id !== command.equipmentId)
+      });
     case "allocateEnergy":
       return allocateEnergy(ship, command.equipmentId, command.amount);
     case "setEnergyLocked":
@@ -110,6 +186,10 @@ export function applyShipSheetAction(ship: Ship, command: ShipSheetAction): Shee
         : { ok: false, error: { code: "energyLockInvalid" } };
     case "addCargo":
       return addCargo(ship, command.line);
+    case "transferItem":
+      return transferItem(ship, command.line, command.quantity);
+    case "retrieveCargo":
+      return retrieveCargo(ship, command.cargoId, command.quantity);
     case "setCargoQuantity":
     case "removeCargo": {
       const { cargoId: id } = command;

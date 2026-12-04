@@ -1,17 +1,6 @@
-import {
-  SHIP_SCHEMA_VERSION,
-  type CargoLine,
-  type Equipment,
-  type Ship
-} from "../../src/domain/ship";
+﻿import { SHIP_SCHEMA_VERSION, type Ship } from "../../src/domain/ship";
 
-type LegacyShip = Omit<Ship, "description" | "energy" | "equipment" | "cargo"> & {
-  energy: Pick<Ship["energy"], "capacity">;
-  equipment: Omit<Equipment, "radius">[];
-  cargo: Omit<CargoLine, "descriptionSnapshot">[];
-};
-
-export const legacyShip = (): LegacyShip => ({
+export const legacyShip = () => ({
   id: "ship",
   name: "Voile",
   schemaVersion: 1,
@@ -75,7 +64,7 @@ export const legacyShip = (): LegacyShip => ({
       itemUuid: "Item.crate",
       nameSnapshot: "Caisse",
       quantity: 2,
-      adapterData: { nested: { value: 1 } }
+      adapterData: { name: "Caisse", type: "gear", system: { quantity: 2 } }
     }
   ],
   representations: [
@@ -100,11 +89,11 @@ export const legacyShip = (): LegacyShip => ({
   disclosures: [{ id: "disclosure", userIds: ["user"], fields: ["name"] }]
 });
 
-export const populatedShip = (): Ship => {
+export const shipV2 = () => {
   const ship = legacyShip();
   return {
     ...ship,
-    schemaVersion: SHIP_SCHEMA_VERSION,
+    schemaVersion: 2,
     description: "Vaisseau d'exploration",
     energy: { ...ship.energy, locked: false },
     equipment: ship.equipment.map((equipment) => ({ ...equipment, radius: 2 })),
@@ -114,3 +103,34 @@ export const populatedShip = (): Ship => {
     }))
   };
 };
+
+export const populatedShip = (): Ship => ({
+  id: "ship",
+  name: "Voile",
+  schemaVersion: SHIP_SCHEMA_VERSION,
+  revision: 12,
+  description: "Vaisseau d'exploration",
+  img: "ship.webp",
+  visible: true,
+  energy: { capacity: 4, locked: false },
+  equipment: [
+    {
+      id: "engine",
+      name: "Moteur",
+      typeId: "engines",
+      icon: "fa-rocket",
+      maxEnergy: 4,
+      allocatedEnergy: 2
+    }
+  ],
+  cargo: [
+    {
+      id: "cargo",
+      itemUuid: "Item.crate",
+      nameSnapshot: "Caisse",
+      descriptionSnapshot: "Contient des pièces détachées",
+      quantity: 2,
+      itemData: { name: "Caisse", type: "gear", system: { quantity: 2 } }
+    }
+  ]
+});

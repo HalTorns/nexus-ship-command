@@ -1,3 +1,2 @@
-// Fenêtres ApplicationV2 + HandlebarsApplicationMixin du module.
-export { ShipManager } from "./ship-manager";
-export { ShipBuilder } from "./ship-builder";
+﻿// Fenêtres ApplicationV2 + HandlebarsApplicationMixin du module.
+export { ShipConsole } from "./ship-console";
