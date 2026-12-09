@@ -135,6 +135,16 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   };
 
+  /** Choisit l'onglet affiché (ouverture automatique sur le vaisseau révélé). */
+  selectShip(shipId: string) {
+    this.#activeId = shipId;
+  }
+
+  /** Réglage « transferts » modifié : recalculer les boutons. */
+  refreshIfOpen() {
+    if (this.rendered) void this.render().catch(notifyError);
+  }
+
   get #canEdit() {
     return this.#editing && game.user?.isGM === true;
   }

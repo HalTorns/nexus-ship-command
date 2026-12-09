@@ -1,11 +1,11 @@
-import { t } from "../i18n";
+import { tr } from "../i18n";
 
 export { loc } from "../i18n";
 export const newId = () => foundry.utils.randomID();
 
 export function notifyError(error: unknown) {
   // Messages venus du MJ (réseau) en français : traduits ici, à l’affichage.
-  ui.notifications?.error(t(error instanceof Error ? error.message : String(error)));
+  ui.notifications?.error(tr(error instanceof Error ? error.message : String(error)));
 }
 
 export function confirmRemoval(button: HTMLElement, label: string): boolean {

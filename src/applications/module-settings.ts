@@ -9,7 +9,7 @@ declare global {
 }
 
 /** Réglages monde validés par HalTorns (2026-12-09) : SC1 ouverture automatique, SC2 transferts. */
-export function registerModuleSettings() {
+export function registerModuleSettings(onTransferChange: () => void) {
   game.settings?.register(MODULE_ID, "autoOpen", {
     name: t("Ouvrir la console quand un vaisseau devient visible"),
     hint: t(
@@ -28,7 +28,8 @@ export function registerModuleSettings() {
     scope: "world",
     config: true,
     type: Boolean,
-    default: true
+    default: true,
+    onChange: onTransferChange
   });
 }
 

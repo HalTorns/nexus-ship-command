@@ -1,7 +1,7 @@
 {
   "id": "nexus-ship-command",
   "title": "Nexus Ship Command",
-  "description": "Gestion immersive des vaisseaux et équipages sur les scènes Foundry (Le Voile).",
+  "description": "Console de gestion des vaisseaux : énergie, fonctions, cargaison. / Ship management console: energy, functions, cargo.",
   "version": "0.1.0",
   "authors": [
     {
