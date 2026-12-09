@@ -1,8 +1,11 @@
-export const loc = (key: string) => game.i18n?.localize(key) ?? key;
+import { t } from "../i18n";
+
+export { loc } from "../i18n";
 export const newId = () => foundry.utils.randomID();
 
 export function notifyError(error: unknown) {
-  ui.notifications?.error(error instanceof Error ? error.message : String(error));
+  // Messages venus du MJ (réseau) en français : traduits ici, à l’affichage.
+  ui.notifications?.error(t(error instanceof Error ? error.message : String(error)));
 }
 
 export function confirmRemoval(button: HTMLElement, label: string): boolean {

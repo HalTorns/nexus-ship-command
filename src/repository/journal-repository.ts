@@ -1,5 +1,6 @@
 import { MODULE_ID, migrateShip, SHIP_SCHEMA_VERSION, type Ship } from "../domain";
 import type { ShipRepository, ShipSummary } from "./ship-repository";
+import { N_, t } from "../i18n";
 
 type Journal = JournalEntry.Implementation;
 const rawShip = (doc: Journal): unknown => doc.getFlag(MODULE_ID as never, "ship" as never);
@@ -22,7 +23,7 @@ const canRead = (doc: Journal): boolean =>
   !!game.user && doc.testUserPermission(game.user, "OBSERVER");
 
 function requireAuthority(): void {
-  if (!isActiveGM()) throw new Error("Écriture réservée au MJ actif");
+  if (!isActiveGM()) throw new Error(N_("Écriture réservée au MJ actif"));
 }
 
 /** Aucun cache de vaisseau : chaque lecture repart des documents synchronisés par Foundry. */
@@ -41,7 +42,10 @@ export class JournalRepository implements ShipRepository {
     if (raw === undefined) return null;
     const result = migrateShip(raw);
     if (!result.ok) {
-      const message = `Vaisseau illisible (${doc.id}) : ${result.error.code}. Journal conservé en lecture seule.`;
+      const message = t("Vaisseau illisible ({id}) : {code}. Journal conservé en lecture seule.", {
+        id: doc.id ?? "",
+        code: result.error.code
+      });
       if (this.diagnostics.get(doc.id!) !== message) {
         console.warn(`${MODULE_ID} | ${message}`, result.error);
         if (game.user?.isGM) ui.notifications?.warn(message);
@@ -60,7 +64,7 @@ export class JournalRepository implements ShipRepository {
         return typeof raw === "object" && raw !== null && "id" in raw && raw.id === id;
       }) ?? [];
     if (matches.length > 1)
-      throw new Error("Identifiant de vaisseau dupliqué : écriture impossible");
+      throw new Error(N_("Identifiant de vaisseau dupliqué : écriture impossible"));
     return matches[0];
   }
 
@@ -92,14 +96,14 @@ export class JournalRepository implements ShipRepository {
     return this.#serialize(async () => {
       requireAuthority();
       const result = migrateShip(snapshot);
-      if (!result.ok) throw new Error("Vaisseau invalide");
-      if (this.#find(snapshot.id)) throw new Error("Identifiant de vaisseau déjà utilisé");
+      if (!result.ok) throw new Error(N_("Vaisseau invalide"));
+      if (this.#find(snapshot.id)) throw new Error(N_("Identifiant de vaisseau déjà utilisé"));
       const doc = await JournalEntry.create({
         name: snapshot.name,
         ownership: { default: defaultOwnership(result.ship) },
         flags: { [MODULE_ID]: { ship: result.ship } }
       } as never);
-      if (!doc) throw new Error("Création du journal annulée");
+      if (!doc) throw new Error(N_("Création du journal annulée"));
       return result.ship;
     });
   }
@@ -110,11 +114,11 @@ export class JournalRepository implements ShipRepository {
       requireAuthority();
       const doc = this.#find(snapshot.id);
       const current = doc && this.#read(doc);
-      if (!doc || !current) throw new Error("Vaisseau absent ou illisible (lecture seule)");
-      if (current.revision !== expectedRevision) throw new Error("Révision périmée");
+      if (!doc || !current) throw new Error(N_("Vaisseau absent ou illisible (lecture seule)"));
+      if (current.revision !== expectedRevision) throw new Error(N_("Révision périmée"));
       const next = { ...snapshot, revision: current.revision + 1 };
       if (!Number.isSafeInteger(next.revision) || !migrateShip(next).ok)
-        throw new Error("Vaisseau invalide");
+        throw new Error(N_("Vaisseau invalide"));
       await this.#write(doc, next);
       return next;
     });
@@ -128,16 +132,16 @@ export class JournalRepository implements ShipRepository {
       ...(ownership && { ownership: _replace(ownership) }),
       [`flags.${MODULE_ID}.ship`]: _replace(ship)
     } as never);
-    if (!updated) throw new Error("Écriture du journal annulée");
+    if (!updated) throw new Error(N_("Écriture du journal annulée"));
   }
 
   delete(id: string): Promise<void> {
     return this.#serialize(async () => {
       requireAuthority();
       const doc = this.#find(id);
-      if (!doc) throw new Error("Vaisseau inconnu");
-      if (!this.#read(doc)) throw new Error("Vaisseau illisible : suppression interdite");
-      if (!(await doc.delete())) throw new Error("Suppression du journal annulée");
+      if (!doc) throw new Error(N_("Vaisseau inconnu"));
+      if (!this.#read(doc)) throw new Error(N_("Vaisseau illisible : suppression interdite"));
+      if (!(await doc.delete())) throw new Error(N_("Suppression du journal annulée"));
       this.diagnostics.delete(doc.id!);
     });
   }
@@ -161,7 +165,7 @@ export class JournalRepository implements ShipRepository {
         } catch (error) {
           console.error(`${MODULE_ID} | Migration du journal ${doc.id} impossible`, error);
           ui.notifications?.warn(
-            `Migration du vaisseau ${ship.name} impossible : journal conservé.`
+            t("Migration du vaisseau {name} impossible : journal conservé.", { name: ship.name })
           );
         }
       }
