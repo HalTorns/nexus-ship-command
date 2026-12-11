@@ -1,6 +1,6 @@
 {
   "name": "nexus-ship-command",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Module Foundry VTT V14 « Nexus Ship Command » : gestion immersive des vaisseaux et équipages (Le Voile).",

@@ -1,10 +1,11 @@
 import { MODULE_ID } from "../domain";
+import { t } from "../i18n";
+import { fabSizePx, fabVisible } from "./fab-settings";
 import { notifyError } from "./sheet-controls";
 
 type Position = { left: number; top: number };
 type Positions = Partial<Record<string, Position>>;
 const SETTING = "buttonPosition";
-const LABEL = "Ouvrir la console du vaisseau";
 const DRAG_THRESHOLD = 4;
 
 declare global {
@@ -22,9 +23,36 @@ export function registerButtonPosition() {
   });
 }
 
+let current: HTMLButtonElement | null = null;
+let remount: (() => void) | null = null;
+
+/** Réglages « Afficher » / « Taille » : reconstruit le bouton. */
+export const refreshFloatingButton = () => remount?.();
+
+/** « Réinitialiser la position » : oublie la position mémorisée et replace le bouton. */
+export async function resetFloatingButton(): Promise<void> {
+  const userId = game.user?.id;
+  if (userId && game.settings) {
+    const positions = { ...game.settings.get(MODULE_ID, SETTING) };
+    delete positions[userId];
+    await game.settings.set(MODULE_ID, SETTING, positions);
+  }
+  refreshFloatingButton();
+}
+
 export function mountFloatingButton(openConsole: () => void) {
+  remount = () => mountFloatingButton(openConsole);
+  current?.remove();
+  current = null;
+  if (!fabVisible()) return;
+  const LABEL = t("Ouvrir la console du vaisseau");
   const userId = game.user?.id;
   const button = document.createElement("button");
+  current = button;
+  const size = fabSizePx();
+  button.style.width = `${size}px`;
+  button.style.height = `${size}px`;
+  button.style.fontSize = `${Math.round(size * 0.47)}px`;
   button.type = "button";
   button.className = "nsc nsc-fab";
   button.setAttribute("aria-label", LABEL);
@@ -54,7 +82,9 @@ export function mountFloatingButton(openConsole: () => void) {
     button.style.top = `${position.top}px`;
   };
   place(position);
-  window.addEventListener("resize", () => place(position));
+  const onResize = () =>
+    button.isConnected ? place(position) : window.removeEventListener("resize", onResize);
+  window.addEventListener("resize", onResize);
 
   let drag: { id: number; x: number; y: number; start: Position; moved: boolean } | null = null;
   let suppressClick = false;

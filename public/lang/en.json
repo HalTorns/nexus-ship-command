@@ -1,0 +1,28 @@
+{
+  "NSC": {
+    "Title": "Nexus Ship Command",
+    "Console": {
+      "ItemMissing": "Could not find the dropped object.",
+      "Locked": "Locked. Only the GM can allocate energy.",
+      "Unlocked": "Unlocked. Players can allocate energy.",
+      "Errors": {
+        "aboveMax": "Allocated energy exceeds the function's maximum.",
+        "overCapacity": "Allocated energy exceeds the reserve capacity.",
+        "notInteger": "Enter a whole number.",
+        "negative": "Enter a positive number or zero.",
+        "equipmentNotFound": "This function no longer exists.",
+        "unknownConsumer": "This function no longer exists.",
+        "duplicateId": "This id is already used.",
+        "stationTypeInvalid": "Unknown function type.",
+        "cargoNotFound": "This object is no longer in the cargo.",
+        "cargoQuantityInvalid": "Enter a valid whole quantity.",
+        "cargoImageInvalid": "Choose an image from Foundry's files.",
+        "cargoNameInvalid": "Give the object a name (200 characters max).",
+        "cargoDescriptionInvalid": "The object description is invalid.",
+        "cargoItemDataInvalid": "The object data is invalid.",
+        "cargoItemDataMissing": "The data needed to take this object back is missing.",
+        "cargoStockInsufficient": "The requested quantity exceeds the cargo stock."
+      }
+    }
+  }
+}

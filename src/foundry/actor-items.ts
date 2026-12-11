@@ -1,17 +1,18 @@
 ﻿import { isPlainObject } from "../domain/invariants";
 import type { CargoLine } from "../domain/ship";
 import type { ShipSheetAction } from "../domain/ship-sheet";
+import { N_ } from "../i18n";
 
 type Transfer = Extract<ShipSheetAction, { action: "transferItem" }>;
 
 function requireOwner(actor: Actor.Implementation, user: User.Implementation): void {
-  if (!actor.testUserPermission(user, "OWNER")) throw new Error("Cet acteur doit être possédé");
+  if (!actor.testUserPermission(user, "OWNER")) throw new Error(N_("Cet acteur doit être possédé"));
 }
 
 async function ownedActor(uuid: string, user: User.Implementation): Promise<Actor.Implementation> {
   const actor = await fromUuid(uuid);
   if (!(actor instanceof foundry.documents.Actor) || actor.pack)
-    throw new Error("Acteur introuvable dans le monde");
+    throw new Error(N_("Acteur introuvable dans le monde"));
   requireOwner(actor, user);
   return actor;
 }
@@ -25,10 +26,12 @@ export async function prepareItemTransfer(command: Transfer, user: User.Implemen
   const { actorUuid, itemId, quantity } = command;
   const actor = await ownedActor(actorUuid, user);
   const item = actor.items.get(itemId);
-  if (!item) throw new Error("Objet introuvable sur cet acteur");
+  if (!item) throw new Error(N_("Objet introuvable sur cet acteur"));
   const stock = itemQuantity(item);
   if (typeof stock !== "number" || !Number.isSafeInteger(stock) || stock < quantity)
-    throw new Error("La quantité demandée dépasse le stock de l’acteur ou le stock est invalide");
+    throw new Error(
+      N_("La quantité demandée dépasse le stock de l’acteur ou le stock est invalide")
+    );
 
   const source = item.toObject();
   const itemData: Record<string, unknown> = { ...source };
@@ -49,12 +52,12 @@ export async function prepareItemTransfer(command: Transfer, user: User.Implemen
       stock !== itemQuantity(item) ||
       !foundry.utils.equals(item.toObject(), source)
     )
-      throw new Error("L’objet a changé pendant le transfert");
+      throw new Error(N_("L’objet a changé pendant le transfert"));
     const updated =
       stock === quantity
         ? await item.delete()
         : await item.update({ system: { quantity: stock - quantity } });
-    if (!updated) throw new Error("Modification de l’inventaire annulée");
+    if (!updated) throw new Error(N_("Modification de l’inventaire annulée"));
   };
   return { line, commit };
 }
@@ -70,12 +73,12 @@ export async function prepareCargoRetrieval(
   delete data._id;
   const itemType = game.documentTypes?.Item.find((candidate) => candidate === type);
   if (typeof name !== "string" || !itemType || (system !== undefined && !isPlainObject(system)))
-    throw new Error("Les données conservées ne permettent pas de recréer l’objet");
+    throw new Error(N_("Les données conservées ne permettent pas de recréer l’objet"));
   return async () => {
     requireOwner(actor, user);
     const created = await actor.createEmbeddedDocuments("Item", [
       { ...data, name, type: itemType, system: { ...system, quantity } }
     ]);
-    if (!created.length) throw new Error("Création de l’objet annulée");
+    if (!created.length) throw new Error(N_("Création de l’objet annulée"));
   };
 }

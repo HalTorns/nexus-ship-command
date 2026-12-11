@@ -8,6 +8,8 @@ import {
 import { prepareCargoRetrieval, prepareItemTransfer } from "../foundry/actor-items";
 import { isActiveGM } from "../repository/journal-repository";
 import type { ShipRepository } from "../repository/ship-repository";
+import { playerTransferAllowed } from "../applications/module-settings";
+import { N_ } from "../i18n";
 
 export interface Reply {
   requestId: string;
@@ -54,7 +56,7 @@ export class CommandService {
     game.socket?.off(CHANNEL, this.#receive);
     this.#started = false;
     for (const [requestId, pending] of this.#pending)
-      pending.finish({ requestId, ok: false, reason: "Service arrêté" });
+      pending.finish({ requestId, ok: false, reason: N_("Service arrêté") });
   }
 
   readonly #receive = (...args: unknown[]): void => {
@@ -94,19 +96,19 @@ export class CommandService {
       ok: false,
       reason
     });
-    if (!parsed) return Promise.resolve(failure("Forme de commande invalide"));
+    if (!parsed) return Promise.resolve(failure(N_("Forme de commande invalide")));
     const authority = game.users?.activeGM;
-    if (!authority) return Promise.resolve(failure("Aucun MJ actif"));
+    if (!authority) return Promise.resolve(failure(N_("Aucun MJ actif")));
     if (this.#pending.has(parsed.requestId))
-      return Promise.resolve(failure("Requête déjà en cours"));
+      return Promise.resolve(failure(N_("Requête déjà en cours")));
     return new Promise((resolve) => {
       const timer = setTimeout(
         () =>
           finish(
             failure(
               game.users?.activeGM
-                ? "Délai de réponse dépassé ; vérifier la révision avant de réessayer"
-                : "Aucun MJ actif"
+                ? N_("Délai de réponse dépassé ; vérifier la révision avant de réessayer")
+                : N_("Aucun MJ actif")
             )
           ),
         TIMEOUT_MS
@@ -129,7 +131,7 @@ export class CommandService {
           { recipients: [authority.id!] }
         );
       } catch {
-        finish(failure("Envoi de la commande impossible"));
+        finish(failure(N_("Envoi de la commande impossible")));
       }
     });
   }
@@ -138,7 +140,7 @@ export class CommandService {
     return this.#schedule(() => this.#handle(raw, senderId)).catch((error: unknown): Reply => ({
       requestId: record(raw) && typeof raw.requestId === "string" ? raw.requestId : "",
       ok: false,
-      reason: error instanceof Error ? error.message : "Écriture impossible"
+      reason: error instanceof Error ? error.message : N_("Écriture impossible")
     }));
   }
 
@@ -152,19 +154,25 @@ export class CommandService {
       reason,
       revision
     });
-    if (!isActiveGM()) return reply(false, "Le MJ actif a changé");
+    if (!isActiveGM()) return reply(false, N_("Le MJ actif a changé"));
     const sender = game.users?.get(senderId);
-    if (!sender) return reply(false, "Émetteur inconnu");
-    if (!command) return reply(false, "Forme de commande invalide");
+    if (!sender) return reply(false, N_("Émetteur inconnu"));
+    if (!command) return reply(false, N_("Forme de commande invalide"));
     if (!this.#deduper.claim(`${senderId}:${command.requestId}`))
-      return reply(false, "Requête déjà traitée");
+      return reply(false, N_("Requête déjà traitée"));
     const ship = this.repository.get(command.shipId);
-    if (!ship) return reply(false, "Vaisseau indisponible");
+    if (!ship) return reply(false, N_("Vaisseau indisponible"));
     if (!sender.isGM) {
       const refusal = authorizePlayerCommand(ship, command);
       if (refusal) return reply(false, refusal);
+      if (
+        (command.action === "transferItem" || command.action === "retrieveCargo") &&
+        !playerTransferAllowed()
+      )
+        return reply(false, N_("Le MJ a désactivé les transferts de cargaison."));
     }
-    if (ship.revision !== command.revision) return reply(false, "Révision périmée", ship.revision);
+    if (ship.revision !== command.revision)
+      return reply(false, N_("Révision périmée"), ship.revision);
     let commitActor: (() => Promise<void>) | undefined;
     if (command.action === "transferItem") {
       const transfer = await prepareItemTransfer(command, sender);
@@ -176,11 +184,11 @@ export class CommandService {
     if (command.action === "retrieveCargo") {
       const { actorUuid, cargoId, quantity } = command;
       const line = ship.cargo.find(({ id }) => id === cargoId);
-      if (!line) return reply(false, "Objet introuvable dans la cargaison");
+      if (!line) return reply(false, N_("Objet introuvable dans la cargaison"));
       commitActor = await prepareCargoRetrieval(actorUuid, sender, line, quantity);
     }
     if (commitActor && !Number.isSafeInteger(ship.revision + 2))
-      return reply(false, "Révision maximale atteinte");
+      return reply(false, N_("Révision maximale atteinte"));
     const saved = await this.repository.save(result.ship, command.revision);
     if (commitActor) {
       try {
@@ -188,15 +196,15 @@ export class CommandService {
       } catch (error) {
         const restored = await this.#restoreShip(ship, saved.revision);
         const reason =
-          error instanceof Error ? error.message : "Écriture de l’inventaire impossible";
+          error instanceof Error ? error.message : N_("Écriture de l’inventaire impossible");
         return reply(
           false,
-          restored ? reason : `${reason}. Rétablissement de la cargaison impossible`,
+          restored ? reason : `${reason}. ${N_("Rétablissement de la cargaison impossible")}`,
           restored?.revision
         );
       }
     }
-    return reply(true, "Commande appliquée", saved.revision);
+    return reply(true, N_("Commande appliquée"), saved.revision);
   }
 
   async #restoreShip(ship: Ship, revision: number): Promise<Ship | null> {

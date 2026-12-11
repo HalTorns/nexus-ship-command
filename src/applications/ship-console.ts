@@ -7,9 +7,12 @@ import {
   type Ship
 } from "../domain";
 import type { CommandAction } from "../domain/commands";
+import { findStationTemplate } from "../domain/stations";
 import type { ShipRepository } from "../repository/ship-repository";
 import type { CommandService } from "../services/command-service";
 import { confirmRemoval, loc, newId, notifyError } from "./sheet-controls";
+import { t } from "../i18n";
+import { playerTransferAllowed } from "./module-settings";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const CARGO_EXPANDED_SETTING = "cargoExpanded";
@@ -57,20 +60,20 @@ async function transferQuantity(item: Item.Implementation) {
   const quantityValue: unknown = foundry.utils.getProperty(item.system, "quantity");
   const stock = quantityValue === undefined ? 1 : quantityValue;
   if (typeof stock !== "number" || !Number.isSafeInteger(stock) || stock < 1)
-    throw new Error("Cet objet n’a pas de quantité disponible.");
+    throw new Error(t("Cet objet n’a pas de quantité disponible."));
   if (stock === 1) return 1;
   const data = await DialogV2.input({
-    window: { title: "Transférer un objet" },
+    window: { title: t("Transférer un objet") },
     modal: true,
     rejectClose: false,
-    ok: { label: "Transférer" },
-    content: `<label>Quantité <input type="number" name="quantity" min="1" max="${stock}"
+    ok: { label: t("Transférer") },
+    content: `<label>${t("Quantité")} <input type="number" name="quantity" min="1" max="${stock}"
       step="1" value="${stock}" required autofocus></label>`
   });
   if (!data) return;
   const quantity = Number(data.quantity);
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > stock)
-    throw new Error("Saisissez une quantité entière comprise dans le stock disponible.");
+    throw new Error(t("Saisissez une quantité entière comprise dans le stock disponible."));
   return quantity;
 }
 
@@ -97,6 +100,10 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     const userId = game.user?.id;
     if (userId)
       this.#cargoExpanded = game.settings?.get(MODULE_ID, CARGO_EXPANDED_SETTING)[userId] ?? false;
+  }
+
+  override get title() {
+    return t("Console du vaisseau");
   }
 
   static override DEFAULT_OPTIONS = {
@@ -128,6 +135,16 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   };
 
+  /** Choisit l'onglet affiché (ouverture automatique sur le vaisseau révélé). */
+  selectShip(shipId: string) {
+    this.#activeId = shipId;
+  }
+
+  /** Réglage « transferts » modifié : recalculer les boutons. */
+  refreshIfOpen() {
+    if (this.rendered) void this.render().catch(notifyError);
+  }
+
   get #canEdit() {
     return this.#editing && game.user?.isGM === true;
   }
@@ -158,7 +175,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
             (element) => element.closest<HTMLElement>("[data-cargo-id]")?.dataset.cargoId
           )
     );
-    const canRetrieve = !!ownedCharacter();
+    const canRetrieve = (isGM || playerTransferAllowed()) && !!ownedCharacter();
     return {
       ship,
       free,
@@ -166,6 +183,11 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
       lockHint: loc(ship.energy.locked ? "NSC.Console.Locked" : "NSC.Console.Unlocked"),
       stations: ship.equipment.map((station) => ({
         ...station,
+        // Nom du catalogue non modifié : affiché dans la langue choisie.
+        name:
+          findStationTemplate(station.typeId)?.name === station.name
+            ? t(station.name)
+            : station.name,
         logo: stationIconPath(station.typeId),
         unit: station.maxEnergy > 0 ? 100 / station.maxEnergy : 0,
         filled: station.maxEnergy > 0 ? (100 * station.allocatedEnergy) / station.maxEnergy : 0,
@@ -174,7 +196,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
       })),
       availableStations: STATION_CATALOG.filter(
         ({ id }) => !ship.equipment.some(({ typeId }) => typeId === id)
-      ),
+      ).map((station) => ({ ...station, name: t(station.name) })),
       cargo: ship.cargo.map((line) => ({
         ...line,
         // Descriptions Nexus en texte simple : affichées échappées, sans interprétation HTML.
@@ -279,7 +301,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#pending = this.#pending
       .then(async () => {
         const ship = shipId && this.repository.get(shipId);
-        if (!ship) throw new Error("Vaisseau indisponible.");
+        if (!ship) throw new Error(t("Vaisseau indisponible."));
         const action = typeof intent === "function" ? intent(ship) : intent;
         if (!action) return false;
         const reply = await this.commands.execute({
@@ -291,7 +313,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
         if (!reply.ok) {
           const code = /^Commande refusée : (\w+)$/.exec(reply.reason)?.[1];
           const key = `NSC.Console.Errors.${code}`;
-          const reason = code && game.i18n?.has(key) ? loc(key) : reply.reason;
+          const reason = code && loc(key) !== key ? loc(key) : reply.reason;
           throw new Error(reason);
         }
         return true;
@@ -307,7 +329,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
   #onField(input: HTMLInputElement) {
     if (!this.#canEdit) return;
     if (!input.reportValidity() || (input.type === "text" && !input.value.trim())) {
-      if (input.validity.valid) notifyError("Saisissez un nom.");
+      if (input.validity.valid) notifyError(t("Saisissez un nom."));
       this.#refresh();
       return;
     }
@@ -338,9 +360,11 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     const actor = item.parent;
     let intent: Intent;
     if (actor instanceof foundry.documents.Actor && actor.items.get(item.id) === item) {
+      if (!user.isGM && !playerTransferAllowed())
+        throw new Error(t("Le MJ a désactivé les transferts de cargaison."));
       const actorUuid = actor.uuid;
       if (!actorUuid || !actor.testUserPermission(user, "OWNER"))
-        throw new Error("Vous devez posséder cet acteur pour transférer son objet.");
+        throw new Error(t("Vous devez posséder cet acteur pour transférer son objet."));
       const quantity = await transferQuantity(item);
       if (quantity === undefined) return;
       intent = {
@@ -358,7 +382,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
           : { action: "addCargo", line: { ...cargoSnapshot(item, 1), itemUuid } };
       };
     } else {
-      throw new Error("Glissez un objet de l’inventaire d’un acteur que vous possédez.");
+      throw new Error(t("Glissez un objet de l’inventaire d’un acteur que vous possédez."));
     }
     if (!(await this.#run(intent, shipId)) || this.#activeId !== shipId) return;
     this.#setCargoExpanded(true);
@@ -379,11 +403,11 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.#canEdit) return;
     try {
       const data = await DialogV2.input({
-        window: { title: "Créer un vaisseau" },
+        window: { title: t("Créer un vaisseau") },
         modal: true,
         rejectClose: false,
-        ok: { label: "Créer" },
-        content: '<label>Nom <input name="name" required autofocus></label>'
+        ok: { label: t("Créer") },
+        content: `<label>${t("Nom")} <input name="name" required autofocus></label>`
       });
       if (typeof data?.name !== "string" || !data.name.trim()) return;
       const ship = await this.commands.createShip(data.name.trim());
@@ -396,7 +420,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onRemoveShip(this: ShipConsole, _event: PointerEvent, target: HTMLButtonElement) {
     const shipId = this.#activeId;
-    if (!this.#canEdit || !shipId || !confirmRemoval(target, "Confirmer la suppression")) return;
+    if (!this.#canEdit || !shipId || !confirmRemoval(target, t("Confirmer la suppression"))) return;
     target.disabled = true;
     try {
       await this.commands.deleteShip(shipId);
@@ -459,13 +483,13 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async #addCustomStation(shipId: string) {
     const data = await DialogV2.input({
-      window: { title: "Fonction personnalisée" },
+      window: { title: t("Fonction personnalisée") },
       modal: true,
       rejectClose: false,
-      ok: { label: "Ajouter" },
-      content: `<label>Nom <input name="name" required autofocus></label>
-        <label>Icône Font Awesome <input name="icon" value="fa-solid fa-circle" required></label>
-        <label>Énergie max. <input type="number" name="maxEnergy" min="0" step="1" value="0" required></label>`
+      ok: { label: t("Ajouter") },
+      content: `<label>${t("Nom")} <input name="name" required autofocus></label>
+        <label>${t("Icône Font Awesome")} <input name="icon" value="fa-solid fa-circle" required></label>
+        <label>${t("Énergie max.")} <input type="number" name="maxEnergy" min="0" step="1" value="0" required></label>`
     });
     if (typeof data?.name !== "string" || !data.name.trim()) return;
     const icon = typeof data.icon === "string" ? data.icon.trim() : "";
@@ -490,7 +514,7 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     target: HTMLButtonElement
   ) {
     const equipmentId = targetId(target, "station");
-    if (!this.#canEdit || !equipmentId || !confirmRemoval(target, "Confirmer la suppression"))
+    if (!this.#canEdit || !equipmentId || !confirmRemoval(target, t("Confirmer la suppression")))
       return;
     target.disabled = true;
     await this.#run({ action: "removeStation", equipmentId });
@@ -509,7 +533,8 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onRemoveCargo(this: ShipConsole, _event: PointerEvent, target: HTMLButtonElement) {
     const cargoId = targetId(target, "cargo");
-    if (!game.user?.isGM || !cargoId || !confirmRemoval(target, "Confirmer la suppression")) return;
+    if (!game.user?.isGM || !cargoId || !confirmRemoval(target, t("Confirmer la suppression")))
+      return;
     target.disabled = true;
     await this.#run({ action: "removeCargo", cargoId });
   }
@@ -522,15 +547,15 @@ export class ShipConsole extends HandlebarsApplicationMixin(ApplicationV2) {
     const shipId = this.#activeId;
     if (!shipId) return;
     const data = (await DialogV2.input({
-      window: { title: "Créer un objet" },
+      window: { title: t("Créer un objet") },
       modal: true,
       rejectClose: false,
-      ok: { label: "Créer" },
+      ok: { label: t("Créer") },
       content: `<div class="nsc-create-cargo">
-        <label>Nom <input type="text" name="name" maxlength="200" required autofocus></label>
-        <label>Image <file-picker name="img" type="image"></file-picker></label>
-        <label>Quantité <input type="number" name="quantity" min="1" step="1" value="1" required></label>
-        <label>Description <textarea name="description" rows="4" maxlength="20000"></textarea></label>
+        <label>${t("Nom")} <input type="text" name="name" maxlength="200" required autofocus></label>
+        <label>${t("Image")} <file-picker name="img" type="image"></file-picker></label>
+        <label>${t("Quantité")} <input type="number" name="quantity" min="1" step="1" value="1" required></label>
+        <label>${t("Description")} <textarea name="description" rows="4" maxlength="20000"></textarea></label>
       </div>`
     })) as Record<string, unknown> | null;
     if (!data) return;
